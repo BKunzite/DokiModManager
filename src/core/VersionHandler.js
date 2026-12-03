@@ -1,8 +1,8 @@
 import Logger from "./utils/Logger";
 import BRANCHES from "./enum/BRANCHES";
 
-export const CLIENT_VERSION = "1.8.2-beta"
-export const CURRENT_BRANCH = BRANCHES.DEV.PUBLIC
+export const CLIENT_VERSION = "1.8.2-release"
+export const CURRENT_BRANCH = BRANCHES.STABLE.RELEASE
 const VERSION_URL = `https://raw.githubusercontent.com/BKunzite/DokiModManager/refs/heads/main/${CURRENT_BRANCH}`
 
 /**

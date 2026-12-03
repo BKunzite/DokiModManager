@@ -11,7 +11,7 @@ export const INVALID_FOLDER_NAMES = {
   linux: /^(?:\.{1,2})?$/,
   macos: /^(?:\.{1,2})?$/
 }
-const archiveRegex = /\.(zip|rar|tar|7z|gz)$/i;
+const archiveRegex = /\.(zip|rar|tar|7z|gz|rpa)$/i;
 const PATH_TEST = {
   unix: /\//g,
   windows: /\\/
@@ -51,6 +51,5 @@ export function terminatePath(path) {
 }
 
 export function supportedModPackage(selectedPath) {
-  return archiveRegex.test(selectedPath) ||
-    selectedPath.endsWith("scripts.rpa");
+  return archiveRegex.test(selectedPath);
 }

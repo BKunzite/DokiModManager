@@ -24,6 +24,7 @@ Bug Fixes
 - Mod Descriptions Now Are Properly Formatted
 - Fixed Reset Data
 - Fixed Weird Google Drive Bug Causing Drive To Not Load
+- *.rpa files fixed
 
 Routine Linux Patches
 - Properly fixed linux builds

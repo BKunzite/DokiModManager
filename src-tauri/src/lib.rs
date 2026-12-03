@@ -872,14 +872,16 @@ async fn import_mod(app: AppHandle, path: &str) -> Result<(), String> {
         stamp("Archive is not nested.")
     }
 
-    let source_name = if raw_rpa {
+    let source_file_name = source_file
+        .file_name()
+        .ok_or("Unable to get source file name")?
+        .to_str()
+        .ok_or("Invalid source file name")?;
+
+    let source_name = if (raw_rpa && source_file_name.starts_with("script")) {
         &format!("Unknown_{}", rng().random_range(0..99999))
     } else {
-        source_file
-            .file_name()
-            .ok_or("Unable to get source file name")?
-            .to_str()
-            .ok_or("Invalid source file name")?
+        source_file_name
     };
 
     let mut logger = SimpleLogger::new(format!(
@@ -1024,10 +1026,7 @@ async fn import_mod(app: AppHandle, path: &str) -> Result<(), String> {
         if path.ends_with(".rpa") {
             let file_content = fs::read(&source_file).unwrap();
             fs::write(
-                target_dir.join(format!(
-                    "game/{}",
-                    &source_file.file_name().unwrap().to_str().unwrap()
-                )),
+                target_dir.join("game/scripts.rpa"),
                 &file_content,
             )
             .unwrap();
@@ -1401,7 +1400,7 @@ async fn get_creation_date(
                 .metadata()
                 .ok()
                 .and_then(|m| m.created().ok())
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map(|d| d.as_millis() as u64);
 
             if let Some(ms) = ms {

@@ -96,19 +96,23 @@ The linux build will go outside of beta once 2.0.0 (26.xx.xx/27.xx.xx) comes out
 
 # Roadmap
 
-1.8.2 Is Planned To Release **November 26**.
+1.8.2 Is Planned To Release **November 28**.
 
 1.8.2 Alpha <br>
 1.8.2 Beta <br>
 **_1.8.2 Release Candidate ⇒ Current Development Cycle_** <br>
 1.8.2 Release <br>
 
-| Tasks (Descending Importance For 1.8.2 / 27.1.0) | Time Required | Completed? |
+| Tasks (Descending Importance 1.8.2) | Time Required | Completed? |
 |--------------------------------------------------|---------------|------------|
 | Settings Builder (1.8.5)                         | 1 Day(s)      | ☑          |
 | Opt-Out Christmas Theme (1.8.5)                  | 1 Day(s)      | ☑          |
 | Search Options (1.8.5)                           | 1 Day(s)      | ☑    |
+
+| Tasks (Descending Importance 27.1.0) | Time Required | Completed? |
+|--------------------------------------------------|---------------|------------|
 | Resizing                                         | 1 - 2 Week(s) | &#9744;    |
+
 
 # Credits
 

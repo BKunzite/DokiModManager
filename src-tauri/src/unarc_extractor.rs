@@ -56,6 +56,10 @@ pub fn is_archive_nested(
     path: &PathBuf,
     tld: &str,
 ) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    if path.file_name().expect("Failed to get file name.").to_str().unwrap().ends_with("rpa") {
+        return Ok(None);
+    }
+
     let mut archive = ArchiveFormat::open_path(path)?;
     let mut is_compressed = None;
 
