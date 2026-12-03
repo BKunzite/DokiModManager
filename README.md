@@ -1,4 +1,4 @@
-![Doki Doki Mod Manager 1.8.0 Artwork](Artwork/ddmm1.8.0.png)
+![Doki Doki Mod Manager 1.8.2 Artwork](Artwork/ddmm1.8.2.png)
 
 <div align="center">
 <img alt="GitHub last commit" src="https://img.shields.io/github/last-commit/bkunzite/dokimodmanager?style=for-the-badge">
