@@ -96,8 +96,12 @@ The linux build will go outside of beta once 2.0.0 (26.xx.xx/27.xx.xx) comes out
 
 # Roadmap
 
-1.8.2 Is Planned To Release **November 26**.
+1.8.2 Is Planned To Release **December 4**.
+#### Remaining Work:
+- Linux + Mac Optimization
+- 1.8.2 Artwork
 
+#### Current Cycle
 1.8.2 Alpha <br>
 1.8.2 Beta <br>
 **_1.8.2 Release Candidate ⇒ Current Development Cycle_** <br>
