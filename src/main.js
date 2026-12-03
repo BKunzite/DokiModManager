@@ -490,7 +490,13 @@ async function updateCoverImages(isLoading = false) {
     })
 
     if (isLoading) {
-	images.scrollTo(-images.scrollWidth, 0)
+		setTimeout(() => {
+			images.scrollTo({
+				left: -images.scrollWidth,
+				top: 0,
+				behavior: "instant"
+			})
+		}, 0)
     }
 }
 
@@ -836,7 +842,7 @@ async function requestDirectory(directoryPath = undefined) {
 			AssetsManager.Sound.play(AssetsManager.Sound.CLICK_SOUND)
 			Hud.hide("loader")
 			Hud.show("main")
-		    }, 500)
+		    }, 100)
 
 		    resolve()
 		})
@@ -1120,7 +1126,9 @@ async function addMod(name, getCreationDates = undefined, install = false) {
     const launcher = new LauncherAbstract({
 	item: sidetext,
 	location: selectedPath + pathSeparator + name,
-	absolute_location: modDirectory,
+	absolute_location: OS.TYPE.MAC ?
+				modDirectory + terminatePath("/DDLC.app/Contents/Resources/autorun"):
+		modDirectory,
 	preload: {},
 	isFavorite: configData.favorite,
 	nameId: name.toLowerCase(),
@@ -1381,7 +1389,9 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 	    }
 
 	    modDescription =
-		(!Hud.isVoid(escapedModCredits) ? escapedModCredits : "No credits.")
+		"<span style='user-select: text;'>"
+		+ (!Hud.isVoid(escapedModCredits) ? escapedModCredits : "No credits.")
+		+ "</span>"
 		+ "<span style='color: rgb(150,150,150); font-size: 0.75rem'>"
 		+ "<br><br>"
 		+ "<div style='width: 100%; height: 1px; background-color: rgba(150,150,150, 0.5); border: none'></div>"
@@ -1600,7 +1610,6 @@ function updateDisplayInfo(mod, author, space, time, renpy, lastTime) {
     Hud.ofId("modtitle").value = formatModName(mod)
     Hud.show("modtitle");
     Hud.show("modinfo");
-    Hud.show("cove");
     Hud.ofId("language-list").classList.add("language-list-hide");
     Hud.hide("downloads-list")
 
@@ -2055,10 +2064,14 @@ async function loadCurrentProfileData(reload, reset_data) {
 }
 
 async function loadProfileData(self_data, upstream) {
+	Logger.info("LoadProfileData!")
+	await mkdir(upstream, {recursive: true});
     for (const f in self_data) {
 	const file = self_data[f]
+		Logger.info(upstream + pathSeparator + f)
+		Logger.info(file)
 	if (typeof file === "object") {
-	    await mkdir(upstream + pathSeparator + f);
+	    await mkdir(upstream + pathSeparator + f, {recursive: true});
 	    await loadProfileData(file, upstream + pathSeparator + f)
 	    continue;
 	}
@@ -2068,6 +2081,7 @@ async function loadProfileData(self_data, upstream) {
 	    let global_path = getLauncher(currentEntry).getFunctions().absolute_location + pathSeparator + "game" + pathSeparator + "saves"
 	    let path = f.replace(/mod_saves_folder:/, STRINGS.EMPTY)
 	    n = path.replaceAll(pathSeparator, "/")
+		await mkdir(global_path, {recursive: true});
 	    if (await isExist(global_path)) {
 		if (n.includes("/")) {
 		    for (const dir of n.split("/")) {
@@ -2080,7 +2094,7 @@ async function loadProfileData(self_data, upstream) {
 		    await writeFile(global_path + pathSeparator + path,
 			Base64.toUint8Array(file));
 		} catch (e) {
-		    Logger.log(f + " is not encoded in base64!")
+		    Logger.log(f + " is not encoded in base64! e=" + e)
 		}
 	    }
 	} else {
@@ -2094,7 +2108,7 @@ async function loadProfileData(self_data, upstream) {
 		await writeFile(upstream + pathSeparator + f,
 		    Base64.toUint8Array(file));
 	    } catch (e) {
-		Logger.log(f + " is not encoded in base64!")
+		Logger.log(f + " is not encoded in base64! e=" + e)
 	    }
 	}
     }
@@ -2113,7 +2127,9 @@ async function saveProfile() {
     const changed_profile = originalProfile !== currentProfile;
     Logger.log(await saveCurrentGamePath())
     await saveProfileData();
+	Logger.info("SaveC")
     await saveCurrentProfileData();
+	Logger.info("LoadC")
     await loadCurrentProfileData(changed_profile);
 }
 
@@ -2520,7 +2536,7 @@ async function setupIPCListeners(onLoadStartTime) {
     })
 
     await listen("download_percent", async (e) => {
-	const [url, downloadString, downloadPercent, downloadedMB, totalMB] = e.payload.text.split(" | ");
+	const [url, downloadString, downloadPercent] = e.payload.text.split(" | ");
 	const downloadingObject = DownloadsManager.getDownload(url)
 
 	if (!Hud.isVoid(downloadingObject)) {
@@ -2912,10 +2928,10 @@ async function setupHTMListeners(onLoadStartTime) {
     })
 
     Hud.onClick("backup-load-profile", async () => {
-	if (getOSType() === OS.TYPE.MAC) {
-	    await sendAlertAsync("Profiles are not supported in the current OS! OS.TYPE-" + getOSType().toUpperCase())
-	    return
-	}
+	// if (getOSType() === OS.TYPE.MAC) {
+	//     await sendAlertAsync("Profiles are not supported in the current OS! OS.TYPE-" + getOSType().toUpperCase())
+	//     return
+	// }
 	// create backup first -> failsafe
 	let backupSelector = await open({
 	    directory: false,
@@ -3275,6 +3291,90 @@ async function setupHTMListeners(onLoadStartTime) {
 
     })
 
+	Hud.ofId("delete-save").addEventListener("mouseup", async () => {
+		if (currentEntry !== STRINGS.EMPTY) {
+			Hud.show("profile-blur")
+
+			let absoluteLocation = getLauncher(currentEntry).getFunctions().absolute_location;
+			let scriptsPath = absoluteLocation + pathSeparator + terminatePath("game\\scripts.rpa");
+			if (!await isExist(scriptsPath)) {
+				scriptsPath = absoluteLocation + pathSeparator + terminatePath("game\\options.rpyc");
+				if (!await isExist(scriptsPath)) {
+					Logger.warn("No save found!")
+					await sendAlertAsync("No save found!")
+					return;
+				}
+			}
+
+			/**
+			 * @type {string}
+			 */
+			const renpySaveDataLocation = await invoke("rpa_data", {
+				path: scriptsPath,
+				out: absoluteLocation,
+				option: "save_directory"
+			})
+
+			const modName = await invoke("rpa_data", {
+				path: scriptsPath,
+				out: absoluteLocation,
+				option: "config.name"
+			})
+
+			const localDataLocation = absoluteLocation + pathSeparator + "game" + pathSeparator + "saves"
+			const backupDataLocation = localPath + pathSeparator + terminatePath("store\\save_data_secondary")
+			let backupDataName = STRINGS.isBlank(modName) ? backupDataLocation + pathSeparator + currentEntry : modName + "_DDMM_data"
+			let canUseBackupLocation = false
+
+			Logger.log(localDataLocation, backupDataLocation, renpySaveDataLocation, modName)
+
+			if (STRINGS.isBlank(renpySaveDataLocation)) {
+				let secondary_name = backupDataName.split(pathSeparator).pop()
+				if (secondary_name.match(/[<>:"/\\|?*\u0000-\u001F]|[. ]$/g) || secondary_name.match(/^(con|prn|aux|nul|com\d|lpt\d)$/i)) {
+					secondary_name = secondary_name.replace(/[<>:"/\\|?*\u0000-\u001F]|[. ]$/gi, STRINGS.EMPTY)
+					secondary_name = secondary_name.replace(/^(con|prn|aux|nul|com\d|lpt\d)$/gi, STRINGS.EMPTY)
+					let comps = backupDataName.split(pathSeparator)
+					comps.pop()
+					backupDataName = comps.join(pathSeparator) + pathSeparator + secondary_name
+				}
+
+				Logger.warn(backupDataName)
+				canUseBackupLocation = await isExist(backupDataName)
+
+				if (!await isExist(backupDataLocation)) {
+					await mkdir(backupDataLocation)
+				}
+
+				if (await isExist(localDataLocation)) {
+					canUseBackupLocation = canUseBackupLocation || (await readDir(localDataLocation)).length !== 0
+				}
+			} else {
+				for (const e of WARN_GENERIC_DATA_PATHS) {
+					if (renpySaveDataLocation.endsWith(e)) {
+						await sendAlertAsync("This mod uses a generic save folder name '" + e + "'. Mod data will be shared across mods with the same generic config folder. Consider making a profile with that name and loading it every time you play.")
+					}
+				}
+			}
+
+			Logger.log(renpySaveDataLocation, canUseBackupLocation)
+
+			if (!STRINGS.isBlank(renpySaveDataLocation) || canUseBackupLocation) {
+				const finalSaveDataLocation = STRINGS.isBlank(renpySaveDataLocation) ? backupDataName : renpySaveDataLocation
+
+				if (!await isExist(finalSaveDataLocation)) {
+					await mkdir(finalSaveDataLocation)
+				}
+
+				Hud.show("profile-blur")
+				await updateProfiles(finalSaveDataLocation)
+			} else {
+				Hud.hide("profile-blur")
+				await sendAlertAsync("Unknown Save Data Location!")
+			}
+
+		}
+	})
+
     Hud.ofId("modlist").addEventListener("click", async (e) => {
 	let target = e.target;
 	if (target.nodeName === "SPAN") {
@@ -3295,10 +3395,10 @@ async function setupHTMListeners(onLoadStartTime) {
     })
 
     Hud.ofId("extract").addEventListener("mouseup", async () => {
-	if (getOSType() === OS.TYPE.MAC) {
-	    await sendAlertAsync("Profiles are not supported in the current OS! OS.TYPE-" + getOSType().toUpperCase())
-	    return
-	}
+	// if (getOSType() === OS.TYPE.MAC) {
+	//     await sendAlertAsync("Profiles are not supported in the current OS! OS.TYPE-" + getOSType().toUpperCase())
+	//     return
+	// }
 	if (currentEntry !== STRINGS.EMPTY) {
 	    let final = getLauncher(currentEntry).getFunctions().absolute_location + pathSeparator + terminatePath("game\\scripts.rpa");
 	    Logger.log(final)

@@ -30,16 +30,16 @@
     <div class="update-version" id="desktop-version">Version 1.7.0-release</div>
     <div class="update-heaader">Bug Fixes & UI</div>
     <div class="update-text">Polished UI</div>
-    <div class="update-text">Linux Arch Fixes</div>
-    <div class="update-text">Better RAR Support</div>
-    <div class="update-heaader">Performance</div>
-    <div class="update-text">Memory Optimization</div>
-    <div class="update-heaader">New Downloads</div>
-    <div class="update-text">Multiple Downloads</div>
-    <div class="update-heaader">OS</div>
-    <div class="update-text">MacOS Alpha Support Is Here</div>
+    <div class="update-text">Fixed Rename Bug</div>
+    <div class="update-heaader">Mod Sorting</div>
+    <div class="update-text">Sort mods by install date, etc</div>
+    <div class="update-heaader">Settings</div>
+    <div class="update-heaader">Discord Button</div>
+    <div class="update-text">Removed Report Issue</div>
     <div class="update-heaader">Codebase</div>
     <div class="update-text">Several Cleanups/Refactors</div>
+    <div class="update-heaader">Mod Support</div>
+    <div class="update-text">Improved Nested Archive Checker</div>
   </div>
   </body>
 </template>

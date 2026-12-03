@@ -402,27 +402,13 @@ fn rpa_data(app: AppHandle, path: &str, out: &str, option: &str) -> String {
 }
 
 fn rpa_archive_option(path_out: &Path, cmain: &str, option: &str) -> String {
-    let mut exchild: Command;
-    #[cfg(windows)]
-    {
-        exchild = Command::new(
-            get_current_dir()
-                .join("unrpyc.exe")
-                .as_path()
-                .to_str()
-                .unwrap(),
-        );
-    }
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    {
-        exchild = Command::new(
-            get_current_dir()
-                .join("unrpyc.sh")
-                .as_path()
-                .to_str()
-                .unwrap(),
-        );
-    }
+    let mut exchild: Command = Command::new(
+        get_current_dir()
+            .join(get_unrpyc_filename())
+            .as_path()
+            .to_str()
+            .unwrap(),
+    );
     exchild.arg(
         path_out
             .join(format!(
@@ -485,8 +471,10 @@ fn parse_source(source: &str, option: &str) -> Option<String> {
 
         let data: PathBuf = if cfg!(target_os = "windows") {
             dirs::config_dir().unwrap().join("RenPy").join(content)
-        } else {
+        } else if cfg!(target_os = "linux") {
             home_dir().unwrap().join(".renpy").join(content)
+        } else {
+            home_dir().unwrap().join("Library").join("RenPy").join(content)
         };
 
         println!("Found Mod Data @ {}", data.as_path().to_str().unwrap());
@@ -809,10 +797,7 @@ async fn launch(app: AppHandle, path: &str, id: &str, renpy: &str) -> Result<(),
         .show()
         .expect("Failed to focus");
 
-    app.get_window("main")
-        .unwrap()
-        .set_focus()
-        .expect("Failed to focus");
+    grab_focus(app);
 
     Ok(())
 }
@@ -834,6 +819,14 @@ fn no_auto_update(app: &AppHandle, close: bool) {
     if close {
         app.exit(404);
     }
+}
+
+#[tauri::command]
+fn grab_focus(app: AppHandle) {
+    app.get_window("main")
+        .unwrap()
+        .set_focus()
+        .expect("Failed to focus");
 }
 
 #[tauri::command]
@@ -878,7 +871,7 @@ async fn import_mod(app: AppHandle, path: &str) -> Result<(), String> {
         .to_str()
         .ok_or("Invalid source file name")?;
 
-    let source_name = if (raw_rpa && source_file_name.starts_with("script")) {
+    let source_name = if raw_rpa && source_file_name.starts_with("script") {
         &format!("Unknown_{}", rng().random_range(0..99999))
     } else {
         source_file_name
@@ -979,7 +972,11 @@ async fn import_mod(app: AppHandle, path: &str) -> Result<(), String> {
             .expect("failed to get path as str")
             .ends_with(".rpa")
         {
-            // ToDo: MacOS .rpa support
+            let file_content = fs::read(&source_file).unwrap();
+            fs::write(
+                regular_contents.join("game/scripts.rpa"),
+                &file_content,
+            ).expect("Failed to copy scripts.rpa into game directory.");
         } else {
             let nest_check = detect_nest(&source_file).expect("Failed to get nest");
             let mut is_game = false;
@@ -1133,6 +1130,17 @@ async fn import_mod(app: AppHandle, path: &str) -> Result<(), String> {
         remove_file(PathBuf::from(&target_dir).join("game").join("firstrun")).unwrap();
     }
 
+    if source_file.parent().unwrap().file_name().unwrap().to_str().unwrap().to_lowercase().contains("downloads") {
+        remove_file(source_file).unwrap();
+    }
+
+    let temp_dir = get_current_dir().join("store").join("temp");
+
+    if temp_dir.exists() && temp_dir.read_dir().unwrap().count() > 0 {
+        remove_dir_all(&temp_dir).unwrap();
+        create_dir_all(&temp_dir).unwrap();
+    }
+
     app.emit(
         "set_bar",
         IntData {
@@ -1246,15 +1254,12 @@ fn goto_main(app: AppHandle) {
         }
     }
 
-    app.get_window("main")
-        .unwrap()
-        .set_focus()
-        .expect("Failed to focus");
+    grab_focus(app)
 }
 
 async fn download_file(app: &AppHandle, url: String, save_path: String) -> Result<(), String> {
     if is_file(PathBuf::from(&save_path)).await {
-        remove_dir_all(PathBuf::from(&save_path)).unwrap();
+        remove_file(PathBuf::from(&save_path)).unwrap();
     }
 
     let response = reqwest::get(url.clone()).await.unwrap();
@@ -1386,10 +1391,10 @@ fn pending_fallbacks() -> &'static Mutex<HashMap<String, oneshot::Sender<()>>> {
 async fn get_creation_date(
     path_str: String,
 ) -> Result<std::collections::BTreeMap<String, u64>, String> {
-    tokio::task::spawn_blocking(move || -> Result<std::collections::BTreeMap<String, u64>, String> {
+    task::spawn_blocking(move || -> Result<std::collections::BTreeMap<String, u64>, String> {
         let mut out = std::collections::BTreeMap::new();
 
-        for entry in std::fs::read_dir(&path_str).map_err(|e| e.to_string())? {
+        for entry in fs::read_dir(&path_str).map_err(|e| e.to_string())? {
             let entry = entry.map_err(|e| e.to_string())?;
 
             if !entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
@@ -2002,11 +2007,7 @@ async fn update_unrpyc() {
     let resp = reqwest::get(UN_RPYC)
         .await
         .expect("Failed to download latest");
-    let path = if cfg!(target_os = "windows") {
-        get_current_dir().join("unrpyc.exe")
-    } else {
-        get_current_dir().join("unrpyc.sh")
-    };
+    let path = get_current_dir().join(get_unrpyc_filename());
 
     let mut out = File::create(&path).expect("Failed to create file");
 
@@ -2021,8 +2022,8 @@ async fn update_unrpyc() {
     out.write_all(&resp.bytes().await.expect("Failed to write bytes"))
         .unwrap();
 
-    #[cfg(target_os = "linux")]
-    chmod_x_file(&get_current_dir().join("unrpyc.sh").display().to_string());
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    chmod_x_file(&get_current_dir().join(get_unrpyc_filename()).display().to_string());
 
     pop_stamp();
 }
@@ -2045,6 +2046,8 @@ pub fn get_current_dir() -> PathBuf {
 pub fn get_unrpyc_filename() -> String {
     if cfg!(target_os = "linux") {
         String::from("unrpyc.sh")
+    } else if cfg!(target_os = "macos") {
+        String::from("unrpyc")
     } else {
         String::from("unrpyc.exe")
     }
@@ -2173,7 +2176,7 @@ fn setup<'a>(app: &'a mut tauri::App) -> Result<(), Box<dyn std::error::Error>> 
         pop_stamp();
     });
 
-    app.track_event("app_started", None).unwrap();
+    app.track_event("app_started", None)?;
     #[cfg(target_os = "linux")]
     {
         let _ = window.set_size(Size::Physical(PhysicalSize::new(1200, 600)));
@@ -2208,7 +2211,7 @@ fn setup<'a>(app: &'a mut tauri::App) -> Result<(), Box<dyn std::error::Error>> 
                 app_handle
                     .track_event("app_closed", None)
                     .expect("TODO: panic message");
-                std::thread::sleep(Duration::from_millis(100));
+                sleep(Duration::from_millis(100));
             }
         });
 
@@ -2299,7 +2302,8 @@ pub async fn run() {
             open_webview,
             goto_main,
             sync_log,
-            get_creation_date
+            get_creation_date,
+            grab_focus
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

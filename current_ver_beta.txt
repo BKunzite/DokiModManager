@@ -26,9 +26,13 @@ Bug Fixes
 - Fixed Weird Google Drive Bug Causing Drive To Not Load
 - *.rpa files fixed
 
+macOS Changes
+- Fixed Background Blur Issues
+- Added .rpa support
+
 Routine Linux Patches
 - Properly fixed linux builds
-- Fixed 'rl_print' style errors (from readline.so.8)
+- Fixed 'rl_print' style errors (from readline.so.8) (for real this time)
 - Fixed Exit Music Redux & Salvation Remake
 
 ToDo: MacOS .rpa Support

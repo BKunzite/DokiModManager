@@ -66,13 +66,13 @@ pub fn is_archive_nested(
     while let Some(entry) = archive.next_entry()? {
         let mut name = strip_slash_prefix(entry.name());
 
-        if name.starts_with(tld) {
+        if name.starts_with(tld) && !tld.is_empty() {
             name = strip_slash_prefix(name.replacen(tld, "", 1).as_str());
         }
 
         if is_file_compressed(&name.trim()) {
             is_compressed = Some(name);
-        } else {
+        } else if !is_credit(&name.trim()) {
             is_compressed = None;
             break;
         }
@@ -82,50 +82,69 @@ pub fn is_archive_nested(
 }
 
 
+fn parent_dir(name: &str) -> Option<String> {
+    let trimmed = name.trim_end_matches(['/', '\\']);
+    let idx = trimmed.rfind(['/', '\\'])?;
+    let head = trimmed[..idx].trim_end_matches(['/', '\\']);
+    let head = head.strip_prefix("./").unwrap_or(head);
+    let head = head.replace('\\', "/");
+    (head != "." && !head.is_empty()).then_some(head)
+}
+
+fn common_prefix(a: &str, b: &str) -> String {
+    let mut out = String::new();
+    for (x, y) in a.split('/').zip(b.split('/')) {
+        if x != y {
+            break;
+        }
+        if !out.is_empty() {
+            out.push('/');
+        }
+        out.push_str(x);
+    }
+    out
+}
+
 pub fn detect_nest(archive_file: &PathBuf) -> Result<Option<String>, Box<dyn std::error::Error>> {
-    let mut newest_found: Option<String> = None;
+    let archive_name = archive_file
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+
     let mut archive = ArchiveFormat::open_path(archive_file)?;
-    let archive_name = archive_file.file_stem().unwrap().to_str().unwrap().trim();
+    let mut nest: Option<String> = None;
 
     while let Some(entry) = archive.next_entry()? {
-        let name = entry.name();
-        if name.contains("/")
-            || name.contains("\\")
-            || entry.is_directory()
-            || name.trim() == archive_name
-        {
-            let tld = if name.contains("/") {
-                name.split("/").next().unwrap()
-            } else if name.contains("\\") {
-                name.split("\\").next().unwrap()
-            } else {
-                name
-            };
-
-            let newest = if let Some(some) = newest_found.as_ref() {
-                some
-            } else {
-                tld
-            };
-
-            if tld == newest {
-                newest_found = Some(tld.to_string());
-                archive.skip(&entry)?;
-            } else {
-                println!("Different TLD Found: {}", name);
-                newest_found = None;
-                break;
+        if !entry.is_directory() {
+            let name = entry.name();
+            match parent_dir(name) {
+                None => {
+                    if !is_credit(name) && name.trim() != archive_name {
+                        return Ok(None);
+                    }
+                }
+                Some(dir) => {
+                    nest = Some(match nest.take() {
+                        None => dir,
+                        Some(cur) => common_prefix(&cur, &dir),
+                    });
+                    if nest.as_deref() == Some("") {
+                        return Ok(None);
+                    }
+                }
             }
-        } else if !name.to_lowercase().contains("credit") && !name.to_lowercase().contains("read") && !name.to_lowercase().ends_with(".pdf") && !name.to_lowercase().ends_with(".html") && !name.to_lowercase().ends_with(".txt") {
-            println!("NonDir Found: {}", name);
-            newest_found = None;
-            break;
-        } else {
-            archive.skip(&entry)?;
         }
+        archive.skip(&entry)?;
     }
 
-    Ok(newest_found)
+    Ok(nest)
+}
+
+fn is_credit(name: &str) -> bool {
+    let lower = name.trim().to_lowercase();
+    lower.contains("credit") || lower.contains("read") || lower.ends_with(".pdf") || lower.ends_with(".html") || lower.ends_with(".txt")
 }
 
 pub fn extract_archive(

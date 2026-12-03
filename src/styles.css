@@ -102,9 +102,24 @@
     background-color: rgba(0, 0, 0, 0.6);
     z-index: 10;
     backdrop-filter: blur(20px) saturate(50%);
-    box-shadow: black 0 0 125px 50px, inset rgba(255, 255, 255, 0.25) 0 0 10px;
+    box-shadow: black 0 0 125px 50px, inset rgba(255, 255, 255, 0.5) 0 0 10px;
     corner-shape: squircle;
 }
+
+[os-type="linux"] .pill-container,
+[os-type="linux"] .pill-files,
+[os-type="linux"] .pill-container::after,
+[os-type="linux"] .pill-files::after {
+    corner-shape: round;
+    border-radius: 1.25rem;
+}
+
+[os-type="linux"] .pill-container,
+[os-type="linux"] .pill-files{
+    backdrop-filter: blur(10px) saturate(50%);
+}
+
+
 
 .pill-files {
     position: absolute;
@@ -151,6 +166,7 @@
 
 [os-type="linux"] .changelog {
     border-radius: 2.5rem;
+    corner-shape: round;
 }
 
 .changelog::before {
@@ -258,6 +274,10 @@
     z-index: 998;
 }
 
+[os-type="linux"] .uikit-bg {
+    background-color: rgba(0,0,0, 0.25);
+}
+
 .uikit-panel {
     width: 40rem;
     height: auto;
@@ -273,6 +293,11 @@
     overflow: hidden;
     z-index: 999;
     box-shadow: 0 0 200px 50px rgba(0, 0, 0, 0.8);
+}
+
+[os-type="linux"] .uikit-panel {
+    corner-shape: round;
+    border-radius: 2rem;
 }
 
 .uikit-scroll {
@@ -327,6 +352,11 @@
     align-content: center;
     justify-content: right;
     cursor: pointer;
+}
+
+[os-type="linux"] .uikit-button {
+    corner-shape: round;
+    border-radius: 2rem;
 }
 
 .uikit-textwidget {
@@ -495,7 +525,7 @@
     border-radius: 100%;
     background-color: rgb(var(--primary-color));
     filter: blur(100px);
-    z-index: -1;
+    z-index: -2;
 }
 
 .title {
@@ -563,6 +593,7 @@
 
 [os-type="linux"] .tutorial-warn {
     border-radius: 1.5rem;
+    corner-shape: round;
 }
 
 .tutorial-warn-title {
@@ -680,6 +711,7 @@
 
 [os-type="linux"] .profile-bg {
     border-radius: 1.5rem;
+    corner-shape: round;
 }
 
 .profile-bg::before {
@@ -698,6 +730,7 @@
 
 [os-type="linux"] .profile-bg::before {
     border-radius: 1.5rem;
+    corner-shape: round;
 }
 
 .profile-bg-covered {
@@ -924,6 +957,7 @@
 
 [os-type="linux"] .tutorial-warn::before, [os-type="linux"] .tutorial-warn::after {
     border-radius: 1.5rem;
+    corner-shape: round;
 }
 
 .alert::after {
@@ -947,7 +981,7 @@
     position: absolute;
     inset: 0;
     border-radius: 2rem;
-    padding: 2px;
+    padding: 1px;
     background: linear-gradient(10deg, rgba(255, 255, 255, 0) 0%, rgb(255, 255,
     255) 50%, rgba(255, 255, 255, 0) 100%);
     -webkit-mask: linear-gradient(#fff 0 0) content-box,
@@ -1141,6 +1175,7 @@
 
 [os-type="linux"] .covers {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 .covers2 {
@@ -1315,6 +1350,7 @@ body {
 
 [os-type="linux"] .play {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 .play:not(.hide)::before {
@@ -1340,6 +1376,7 @@ body {
 
 [os-type="linux"] .play:not(.hide)::before {
     border-radius: 2rem;
+    corner-shape: round;
 }
 
 .delete {
@@ -1518,6 +1555,7 @@ body {
 
 [os-type="linux"] .language {
     border-radius: 0.5rem;
+    corner-shape: round;
 }
 
 .language:hover {
@@ -1744,8 +1782,10 @@ body {
 [os-type="linux"] .close,
 [os-type="linux"] .discord-button,
 [os-type="linux"] .settings-button,
+[os-type="linux"] .language-list,
 [os-type="linux"] .downloads-show {
     border-radius: 0.5rem;
+    corner-shape: round;
 }
 
 .cover {
@@ -1758,13 +1798,13 @@ body {
     top: 5vh;
     left: 5vh;
     border-radius: 0.75rem;
-    box-shadow: rgba(0, 0, 0, 0.1) 0 0 20px, inset rgba(0, 0, 0, 0.4) 0 0 25px;
+    box-shadow: rgba(0, 0, 0, 0.5) 0 0 20px, inset rgba(0, 0, 0, 0.4) 0 0 25px;
     font-size: 5rem;
     text-align: center;
     font-family: "Icon", serif;
     color: rgba(248, 160, 230, 0);
     cursor: pointer;
-    transition: top ease-in 0.2s, left ease-in 0.2s, transform ease-in 0.2s,
+    transition: top ease-in 0.2s, filter ease-in 0.2s, left ease-in 0.2s, transform ease-in 0.2s,
     text-shadow ease-in 0.1s, -webkit-text-stroke ease-in 0.1s, color ease-in 0.1s, filter ease-in 0.1s, opacity ease-in 0.5s, box-shadow ease-in 0.2s;
 }
 
@@ -1810,10 +1850,11 @@ body {
 .cover:hover {
     top: 4vh;
     left: 6vh;
-    box-shadow: rgba(0, 0, 0, 0.75) -20px 20px 50px, inset rgb(var(--primary-color)) 0 0 25px;
+    box-shadow: rgba(0, 0, 0, 0.75) -20px 20px 50px, inset rgb(var(--primary-color)) 0 0 50px;
     color: rgb(var(--primary-color));
     transform: rotateY(-10deg) rotateX(-10deg);
     text-shadow: rgb(var(--primary-color)) 0 0 25px;
+    filter: saturate(150%);
 }
 
 .minimize:hover {
@@ -2150,6 +2191,7 @@ body {
 
 [os-type="linux"] .search {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 .search::placeholder {
@@ -2302,14 +2344,17 @@ body {
 
 [os-type="linux"] .subscreenshots {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 [os-type="linux"] .screenshots {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 [os-type="linux"] .expanded {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 .input-prompt {
@@ -2404,7 +2449,7 @@ body {
     padding: 1.25rem 2vw 1rem;
     scrollbar-width: none;
     transition: box-shadow ease-in 0.1s, background ease-in 0.1s;
-    user-select: text;
+    user-select: none;
     overflow-x: hidden;
     text-wrap: balance;
     overflow-wrap: break-word;
@@ -2417,6 +2462,7 @@ body {
 
 [os-type="linux"] .info {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 .rename:focus {
@@ -2584,10 +2630,12 @@ body {
 
 [os-type="linux"] .favorite.sidevisible::before {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 [os-type="linux"] .favorite.sidevisible::after {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 .image-picker {
@@ -2620,6 +2668,7 @@ body {
 
 [os-type="linux"] .image-picker {
     border-radius: 1.5rem;
+    corner-shape: round;
 }
 
 .image-picker-visible {
@@ -2822,10 +2871,12 @@ body {
 
 [os-type="linux"] .sidebutton:hover::before {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 [os-type="linux"] .sidebutton:hover::after {
     border-radius: 1rem;
+    corner-shape: round;
 }
 
 .favorite:hover::before,
@@ -2908,6 +2959,7 @@ body {
     rgb(var(--primary-color)) 33%);
     filter: blur(100px);
     transform: translate(-50%, -50%);
+    z-index: -2;
 }
 
 .container-b::after {
@@ -2971,6 +3023,10 @@ li:not(.sticky):not(.favorite) {
     backdrop-filter: blur(30px) saturate(50%);
     transform: translate(-50%, -50%);
     box-shadow: black 0px 0px 500px 100px;
+}
+
+[mac-type="mac"] .update-log {
+    backdrop-filter: saturate(50%);
 }
 
 .update-log::before {

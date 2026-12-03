@@ -1,4 +1,4 @@
 pub const UN_RPYC_HASH: &str =
-    "ff33e7c27d4456ad5baf09c86bdd1051c3ce2abfe458504c2e13f06e11a11983";
+    "330a204b24d17c8557f1a2b16d46dc0e49f931b707d191fe2e4688e756ef77ac";
 pub const UN_RPYC: &str =
-    "https://github.com/BKunzite/DokiModManager/raw/refs/heads/main/src-tauri/unrpyc.sh";
+    "https://github.com/BKunzite/DokiModManager/raw/refs/heads/main/src-tauri/unrpyc/macOS/unrpyc";

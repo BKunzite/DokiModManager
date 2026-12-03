@@ -9,7 +9,7 @@ export class UIKitInterface {
      * @type {HTMLDivElement}
      */
     #panel = null
-    #scrollarea = null
+    #scrollArea = null
     /**
      * @type {HTMLDivElement}
      */
@@ -30,11 +30,11 @@ export class UIKitInterface {
         this.#id = id;
         DOMBatch.batchRender(Hud.ofId("uikit"), (frag) => {
             this.#panel = document.createElement("div");
-            this.#scrollarea = document.createElement("div");
+            this.#scrollArea = document.createElement("div");
             this.#buttons = document.createElement("div");
 
             this.#panel.classList.add("uikit-panel", "hide", "smooth-hide");
-            this.#scrollarea.classList.add("uikit-scroll");
+            this.#scrollArea.classList.add("uikit-scroll");
             this.#buttons.classList.add("uikit-buttons");
 
             setTimeout(() => {
@@ -42,7 +42,7 @@ export class UIKitInterface {
             }, 10)
 
             frag.appendChild(this.#panel);
-            this.#panel.appendChild(this.#scrollarea);
+            this.#panel.appendChild(this.#scrollArea);
             this.#panel.appendChild(this.#buttons);
         })
     }
@@ -56,7 +56,7 @@ export class UIKitInterface {
         let p = document.createElement("header");
         p.classList.add("uikit-headerwidget");
         p.textContent = text;
-        this.#scrollarea.appendChild(p);
+        this.#scrollArea.appendChild(p);
         return this;
     }
 
@@ -64,7 +64,7 @@ export class UIKitInterface {
         let p = document.createElement("header");
         p.classList.add("uikit-textwidget");
         p.textContent = text;
-        this.#scrollarea.appendChild(p);
+        this.#scrollArea.appendChild(p);
         return this;
     }
 
@@ -76,7 +76,7 @@ export class UIKitInterface {
      */
 
     addToggle(text, enabled = true, funct) {
-       DOMBatch.batchRender(this.#scrollarea, (frag) => {
+       DOMBatch.batchRender(this.#scrollArea, (frag) => {
            let bg = document.createElement("div")
            let toggle = document.createElement("input")
 

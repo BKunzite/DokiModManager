@@ -64,7 +64,7 @@ import {PROGRAM_NAME_TITLE_UNCOLORED, PROGRAM_NAME_TITLE_COLORED} from "./core/C
     <input class="search smooth-hide" placeholder="Search" id="search" autocomplete="off">
 
     <div class="container-b smooth-hide" id="container">
-      <div class="cover hide" id="cove">
+      <div class="cover" id="cove">
         <p id="covertext"></p>
         <div class="cover-update" style="left: 8vh;" id="cover-up">&#59982;</div>
         <div class="cover-update" style="left: 14vh;" id="cover-down">&#59990;</div>
