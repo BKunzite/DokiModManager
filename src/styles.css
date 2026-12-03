@@ -2016,7 +2016,7 @@ body {
     background-color: rgb(var(--primary-color-saturated), 0.5);
     position: absolute;
     transition: scale 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-    background-color 0.3s ease-out;
+    background-color 0.3s ease-out, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     display: flex;
     box-shadow: 0 0 5px rgba(var(--primary-color-saturated), 0.5);
 }
@@ -2025,6 +2025,7 @@ body {
     scale: 1.1;
     background-color: rgb(var(--primary-color), 0.75);
     cursor: pointer;
+    transform: translateY(-87.5%);
 }
 
 .sortlist-title {
@@ -2051,9 +2052,9 @@ body {
     min-width: 100%;
     height: auto;
     right: 0;
-    background-color: rgb(var(--primary-color-saturated), 0.5);
+    background-color: rgb(var(--primary-color-saturated), 0.75);
     border-radius: 5px;
-    box-shadow: 0 0 5px rgba(var(--primary-color-saturated), 0.5);
+    box-shadow: 0 0 5px rgba(var(--primary-color), 0.5);
     display: flex;
     flex-direction: column;
     padding-top: 2px;

@@ -1740,7 +1740,7 @@ async function syncTestSuite() {
 		    let promises = []
 
 		    for (const mod in downloads) {
-			promises.push(new Promise(async () => {
+			promises.push(new Promise(async (resolve) => {
 			    let parts = downloads[mod].split(".")
 			    let path = downloadsFolder + pathSeparator + "mod_" + mod + "." + parts[parts.length - 1]
 			    if (!await isExist(path)) {
@@ -1754,49 +1754,48 @@ async function syncTestSuite() {
 				download.setUpdateString("Finished Downloading")
 				await importMod(path)
 			    }
+
+			    Logger.warn("Finished with " + path)
+			    resolve()
 			}))
 		    }
 
 		    await Promise.all(promises)
-		    await WaitInterval.wait(1, Units.MillisMap.SECOND)
-		    WaitInterval.waitFor(async (resolve) => {
-			let size = DownloadsManager.getSize()
-			Logger.info(size)
-			if (size <= 0) {
-			    resolve()
-			    await WaitInterval.wait(1, Units.MillisMap.SECOND)
-			    let passed = []
-			    let failed = []
+		    Logger.warn("Finished all downloads")
+		    await WaitInterval.wait(10, Units.MillisMap.SECOND)
+		    Logger.warn("Launching all mods")
 
-			    for (const launcher in getLaunchers()) {
-				await getLauncher(launcher).getFunctions().leftClick();
-				await getLauncher(launcher).getFunctions().open();
-				await WaitInterval.wait(40, Units.MillisMap.SECOND)
-				const exec = await getLauncher(launcher).getFunctions().getExecutable()
-				if (getIsLaunchedFlag()) {
-				    await invoke("send_kill", {
-					modName: exec
-				    })
-				    passed.push(launcher)
-				} else {
-				    Logger.log(">:( Test Suite Failed For " + launcher)
-				    failed.push(launcher)
-				}
+		    let passed = []
+		    let failed = []
 
-				await WaitInterval.wait(10, Units.MillisMap.SECOND)
-			    }
-
-			    await invoke("path_select", {
-				path: oldDirectory
+		    for (const launcher in getLaunchers()) {
+			await getLauncher(launcher).getFunctions().leftClick();
+			await WaitInterval.wait(1, Units.MillisMap.SECOND)
+			await getLauncher(launcher).getFunctions().open();
+			await WaitInterval.wait(40, Units.MillisMap.SECOND)
+			const exec = await getLauncher(launcher).getFunctions().getExecutable()
+			if (getIsLaunchedFlag()) {
+			    await invoke("send_kill", {
+				modName: exec
 			    })
-			    requestDirectory(oldDirectory).then(() => {
-				gotoHomePage()
-				Logger.warn("Test Suite Finished! Took " + (Date.now() - startTime) + "ms")
-				Logger.info("Passed (" + passed.length + "): \n\t" + passed.join(",\n\t"))
-				Logger.info("Failed (" + failed.length + "): \n\t" + failed.join(",\n\t"))
-			    })
+			    passed.push(launcher)
+			} else {
+			    Logger.log(">:( Test Suite Failed For " + launcher)
+			    failed.push(launcher)
 			}
 
+			await WaitInterval.wait(10, Units.MillisMap.SECOND)
+		    }
+
+		    await invoke("path_select", {
+			path: oldDirectory
+		    })
+
+		    requestDirectory(oldDirectory).then(() => {
+			gotoHomePage()
+			Logger.warn("Test Suite Finished! Took " + (Date.now() - startTime) + "ms")
+			Logger.info("Passed (" + passed.length + "): \n\t" + passed.join(",\n\t"))
+			Logger.info("Failed (" + failed.length + "): \n\t" + failed.join(",\n\t"))
 		    })
 
 		}, 5000)
