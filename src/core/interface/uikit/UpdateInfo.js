@@ -24,7 +24,7 @@ export class UpdateInfo {
 		this.kitInterface.close()
 	    })
 
-	invoke("grab_focus").then(r => {})
+	invoke("grab_focus").then(_ => {})
 
 	AssetsManager.Sound.play(AssetsManager.Sound.BEEP_SOUND);
 

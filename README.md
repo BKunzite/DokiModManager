@@ -98,8 +98,7 @@ The linux build will go outside of beta once 2.0.0 (26.xx.xx/27.xx.xx) comes out
 
 1.8.2 Is Planned To Release **December 4**.
 #### Remaining Work:
-- Linux + Mac Optimization
-- 1.8.2 Artwork
+- Linux Optimization
 
 #### Current Cycle
 1.8.2 Alpha <br>

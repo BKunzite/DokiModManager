@@ -234,7 +234,7 @@
     position: absolute;
     border-radius: 0.75rem;
     z-index: 2;
-    box-shadow: rgb(var(--primary-color-saturated)) 0px 0px 10px, inset rgb(var(--primary-color)) 0px 0px 10px;
+    box-shadow: rgb(var(--primary-color-saturated)) 0 0 10px, inset rgb(var(--primary-color)) 0 0 10px;
 }
 
 .pill-left {
@@ -246,7 +246,7 @@
     position: absolute;
     border-radius: 0.33rem;
     rotate: -25deg;
-    box-shadow: rgb(var(--primary-color-saturated)) 0px 0px 50px 5px;
+    box-shadow: rgb(var(--primary-color-saturated)) 0 0 50px 5px;
 }
 
 .pill-right {
@@ -259,7 +259,7 @@
     position: absolute;
     border-radius: 0.4rem;
     rotate: 35deg;
-    box-shadow: rgb(var(--primary-color)) 0px 0px 50px 5px;
+    box-shadow: rgb(var(--primary-color)) 0 0 50px 5px;
 }
 
 /* UIKit */
@@ -577,7 +577,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    box-shadow: black 0px 0px 50px 5px;
+    box-shadow: black 0 0 50px 5px;
 }
 
 .alert::before {
@@ -1025,7 +1025,7 @@
     position: absolute;
     font-family: "Aller", sans-serif;
     color: rgb(255, 255, 255);
-    text-shadow: black 0px 0px 5px;
+    text-shadow: black 0 0 5px;
     background: linear-gradient(180deg, rgba(var(--primary-color), 0.1) 0%,
     rgba(var(--primary-color-saturated), 0.1) 100%);
     border-radius: 0.75rem;
@@ -1042,7 +1042,7 @@
     position: absolute;
     font-family: "Aller", sans-serif;
     color: rgb(255, 255, 255);
-    text-shadow: black 0px 0px 5px;
+    text-shadow: black 0 0 5px;
     background: rgba(255, 255, 255, 0.1);
     border-radius: 0.75rem;
     border: none;
@@ -1165,7 +1165,7 @@
     position: absolute;
     top: 0;
     left: 0;
-    filter: drop-shadow(0px 0px 50px rgba(0, 0, 0, 0.5));
+    filter: drop-shadow(0px 0 50px rgba(0, 0, 0, 0.5));
     transition: rotate ease-in 0.1s;
     z-index: -2;
 }
@@ -1253,12 +1253,12 @@
 
 .covers-text:hover {
     background: rgba(255, 0, 0, 0.5);
-    box-shadow: red 0px 0px 10px;
+    box-shadow: red 0 0 10px;
 }
 
 .screenshots-text:hover {
     background: rgba(255, 0, 0, 0.5);
-    box-shadow: red 0px 0px 10px;
+    box-shadow: red 0 0 10px;
 }
 
 body {
@@ -1967,7 +1967,7 @@ body {
 .downloads-bar-fill {
     position: relative;
     background-color: rgb(var(--primary-color-saturated));
-    width: 0rem;
+    width: 0;
     height: 0.5rem;
     border-radius: 1rem;
     transition: width linear 1s;
@@ -2294,7 +2294,7 @@ body {
 
 .screenshots-path:hover {
     background: rgba(255, 255, 255, 0.5);
-    box-shadow: white 0px 0px 10px;
+    box-shadow: white 0 0 10px;
 }
 
 .screenshots-cover {
@@ -2632,7 +2632,7 @@ body {
     background: conic-gradient(from var(--angle), rgb(var(--primary-color)),
     rgb(var(--primary-color-saturated)), rgb(var(--primary-color)));
     transform: translate(-50%, -50%);
-    padding: 0px;
+    padding: 0;
     z-index: -2;
     border-radius: 2rem;
     filter: blur(2px);
@@ -3041,7 +3041,7 @@ li:not(.sticky):not(.favorite) {
     background-color: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(30px) saturate(50%);
     transform: translate(-50%, -50%);
-    box-shadow: black 0px 0px 500px 100px;
+    box-shadow: black 0 0 500px 100px;
 }
 
 [mac-type="mac"] .update-log {
