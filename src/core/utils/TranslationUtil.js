@@ -1,3 +1,5 @@
+import Logger from "./Logger";
+
 let language = "";
 
 /**
@@ -39,26 +41,48 @@ export const TranslationUtil = {
      * @returns {*}
      */
     of: (text) => {
-        if (TRANSLATION_TABLE[language] === undefined) throw new NoTranslationError("Language '" + language + "' not found in translation table!")
-        if (TRANSLATION_TABLE[language][text] === undefined) throw new NoTranslationIndexError("TranslationUtil for '" + text + "' not found in language '" + language + "'!")
+        if (TRANSLATION_TABLE[language] === undefined) {
+            Logger.error("Language '" + language + "' not found in translation table!")
+            return text
+        }
+        if (TRANSLATION_TABLE[language][text] === undefined) {
+            Logger.error("TranslationUtil for '" + text + "' not found in language '" + language + "'!")
+            return text
+        }
         return TRANSLATION_TABLE[language][text]
     },
     sub: (text) => {
         let topLevel1 = TRANSLATION_TABLE[language]
-        if (topLevel1 === undefined) throw new NoTranslationError("Language '" + language + "' not found in translation table!")
-        if (topLevel1[text] === undefined) throw new NoTranslationIndexError("TranslationUtil for '" + text + "' not found in language '" + language + "'!")
+        if (topLevel1 === undefined) {
+            Logger.error("Language '" + language + "' not found in translation table!")
+            return text
+        }
+        if (topLevel1[text] === undefined) {
+            Logger.error("TranslationUtil for '" + text + "' not found in language '" + language + "'!")
+            return text
+        }
         topLevel1 = topLevel1[text]
         return {
             of: (text) => {
+                if (topLevel1[text] === undefined) {
+                    Logger.error("TranslationUtil for '" + text + "' sub '" + text + "' not found in language '" + language + "'!")
+                    return text
+                }
                 if (topLevel1[text] === undefined) throw new NoTranslationIndexError("TranslationUtil for '" + text + "' sub '" + text + "' not found in language '" + language + "'!")
                 return topLevel1[text]
             },
             sub: (title) => {
                 let topLevel2 = topLevel1[title]
-                if (topLevel2 === undefined) throw new NoTranslationIndexError("TranslationUtil for '" + text + "' sub '" + title + "' not found in language '" + language + "'!")
+                if (topLevel2 === undefined) {
+                    Logger.error("TranslationUtil for '" + text + "' sub '" + title + "' not found in language '" + language + "'!")
+                    return text
+                }
                 return {
                     of: (text) => {
-                        if (topLevel2[text] === undefined) throw new NoTranslationIndexError("TranslationUtil for '" + text + "' sub '" + title + "' sub2 '" + text + "' not found in language '" + language + "'!")
+                        if (topLevel2[text] === undefined) {
+                            Logger.error("TranslationUtil for '" + text + "' sub '" + title + "' sub2 '" + text + "' not found in language '" + language + "'!")
+                            return text
+                        }
                         return topLevel2[text]
                     }
                 }

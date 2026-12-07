@@ -96,6 +96,8 @@ import {Fzf} from 'fzf';
 import {OptionsPanel} from "./core/interface/uikit/Options";
 import TestSuite from "./core/manager/TestSuite";
 import SORT_TYPE from "./core/enum/SORT_TYPE";
+import {UpdateAlert} from "./core/interface/uikit/UpdateAlert";
+import {UpdateInfo} from "./core/interface/uikit/UpdateInfo";
 
 //// Profile Data
 
@@ -311,21 +313,11 @@ async function loadConfig(path) {
 	} catch (e) {
 	    console.error("Failed to parse config file: " + e);
 
-	    Hud.show("changelog")
-	    Hud.ofId("changelog-title").textContent = "Critical Error | Cannot Load Config"
-	    Hud.ofId("changelog-text").textContent = "File: " + configPath + "\n\n" + e + "\n\nData:\n" + (await readTextFile(configPath)).split("\n").map((line, index) => index + "|  " + line).join("\n")
-	    Hud.ofId("changelog-update").textContent = TranslationUtil.of("update")
-	    Hud.ofId("changelog-ignore").textContent = TranslationUtil.of("end")
-	    Hud.ofId("changelog-ignore").style.setProperty("right", "calc(2rem + " + Hud.getBoundingBoxOf("changelog-update").width + "px)")
+	    let notification = new UpdateAlert("Critical Error | Cannot Load Config",
+		formattedHtmlEscape("File: " + configPath + "\n\n" + e + "\n\nData:\n" + (await readTextFile(configPath)).split("\n").map((line, index) => index + "|  " + line).join("\n"))
+	    );
 
-	    let response = await new Promise(resolve => {
-		Hud.ofId("changelog-update").addEventListener("mouseup", async () => {
-		    resolve(true)
-		})
-		Hud.ofId("changelog-ignore").addEventListener("mouseup", async () => {
-		    resolve(false)
-		})
-	    });
+	    let response = await new Promise(resolve => notification.listen(r => resolve(r)));
 
 	    Hud.hide("changelog")
 
@@ -350,7 +342,7 @@ async function loadConfig(path) {
 	.default("bg_offset", 0)
 	.default("user_name", hostname)
 	.default("sound", true)
-	.default("seasons", true)
+	.default("seasons", false)
 	.default("performant", false)
 	.post()
 
@@ -363,7 +355,7 @@ async function loadConfig(path) {
     currentUserName = configData.get("user_name");
 
     await SeasonsManager.init(
-	programData.getOr("seasons", true) ? CURRENT.SEASON : SeasonsManager.SEASON.NONE
+	programData.getOr("seasons", false) ? CURRENT.SEASON : SeasonsManager.SEASON.NONE
     )
 
     onWindowFocusChanged(true)
@@ -2602,6 +2594,9 @@ async function setupIPCListeners(onLoadStartTime) {
 	    Logger.log("Start Loading Pt. 2 (" + (Date.now() - onLoadStartTime) + "ms).")
 
 	    await loadConfig(event.payload.local_path)
+	    Logger.log("Theme (" + (Date.now() - onLoadStartTime) + "ms).")
+	    Hud.setLoadingSubtitle("Loading com.ddmm.THEME")
+	    await setTheme(programData.get("theme"), true)
 
 	    Logger.log("Version Check (" + (Date.now() - onLoadStartTime) + "ms).")
 
@@ -2615,25 +2610,10 @@ async function setupIPCListeners(onLoadStartTime) {
 
 		    loadTranslation(TranslationUtil.getLanguage(), true)
 
-		    Hud.show("changelog")
-		    Hud.ofId("changelog-title").textContent = "New Update! | " + newestReleaseVersion
-		    Hud.ofId("changelog-text").innerHTML = linkify(htmlEscape(releaseNotes.split("\n").slice(1).join("\n"))).replace(/\r?\n/g, "<br>")
-		    Hud.ofId("changelog-update").textContent = TranslationUtil.of("update")
-		    Hud.ofId("changelog-ignore").textContent = TranslationUtil.of("ignore")
-		    Hud.ofId("changelog-ignore").style.setProperty("right", "calc(2rem + " + Hud.getBoundingBoxOf("changelog-update").width + "px)")
+		    let notification = new UpdateAlert("New Update! | " + newestReleaseVersion, linkify(htmlEscape(releaseNotes.split("\n").slice(1).join("\n"))).replace(/\r?\n/g, "<br>"));
+		    let result = await new Promise(resolve => notification.listen(r => resolve(r)))
 
-		    let response = await new Promise(resolve => {
-			Hud.ofId("changelog-update").addEventListener("mouseup", async () => {
-			    resolve(true)
-			})
-			Hud.ofId("changelog-ignore").addEventListener("mouseup", async () => {
-			    resolve(false)
-			})
-		    });
-
-		    Hud.hide("changelog")
-
-		    if (response) {
+		    if (result) {
 			await updateClient()
 			return;
 		    }
@@ -2650,23 +2630,11 @@ async function setupIPCListeners(onLoadStartTime) {
 		    loadTranslation(TranslationUtil.getLanguage(), true)
 		    await saveConfig()
 
-		    Hud.show("changelog")
-		    Hud.hide("changelog-ignore")
-		    Hud.ofId("changelog-title").textContent = "Update Complete! | " + newestReleaseVersion
-		    Hud.ofId("changelog-text").innerHTML = linkify(htmlEscape(releaseNotes.split("\n").slice(1).join("\n"))).replace(/\r?\n/g, "<br>")
-		    Hud.ofId("changelog-update").textContent = TranslationUtil.of("ignore")
-		    Hud.ofId("changelog-ignore").style.setProperty("right", "calc(2rem + " + Hud.getBoundingBoxOf("changelog-update").width + "px)")
+		    let notification = new UpdateInfo("Update Complete! | " + newestReleaseVersion,
+			linkify(htmlEscape(releaseNotes.split("\n").slice(1).join("\n"))).replace(/\r?\n/g, "<br>")
+		    );
 
-		    await new Promise(resolve => {
-			Hud.ofId("changelog-update").addEventListener("mouseup", async () => {
-			    resolve(true)
-			})
-			Hud.ofId("changelog-ignore").addEventListener("mouseup", async () => {
-			    resolve(false)
-			})
-		    });
-
-		    Hud.hide("changelog")
+		    await new Promise(resolve => notification.listen(r => resolve(r)))
 		}
 	    }
 
@@ -2718,9 +2686,6 @@ async function setupIPCListeners(onLoadStartTime) {
 	    }
 
 	    Hud.ofId("select-zip").remove();
-	    Logger.log("Theme (" + (Date.now() - onLoadStartTime) + "ms).")
-	    Hud.setLoadingSubtitle("Loading com.ddmm.THEME")
-	    await setTheme(programData.get("theme"), true)
 	    Logger.log("Sync Covers (" + (Date.now() - onLoadStartTime) + "ms).")
 	    Hud.setLoadingSubtitle("Loading com.ddmm.SYNC_COVERS")
 	    await syncCovers()

@@ -2,6 +2,7 @@ import Hud from "../../utils/HTMLHelper";
 import DOMBatch from "../../fragment/DOMBatch";
 import {TranslationUtil} from "../../utils/TranslationUtil";
 import InterfaceUtil from "../InterfaceUtil";
+import HTMLHelper from "../../utils/HTMLHelper";
 
 export class UIKitInterface {
     #id = ""
@@ -10,6 +11,7 @@ export class UIKitInterface {
      */
     #panel = null
     #scrollArea = null
+    #textGradientBottom = null
     /**
      * @type {HTMLDivElement}
      */
@@ -32,10 +34,12 @@ export class UIKitInterface {
             this.#panel = document.createElement("div");
             this.#scrollArea = document.createElement("div");
             this.#buttons = document.createElement("div");
+            this.#textGradientBottom = document.createElement("div");
 
             this.#panel.classList.add("uikit-panel", "hide", "smooth-hide");
             this.#scrollArea.classList.add("uikit-scroll");
             this.#buttons.classList.add("uikit-buttons");
+            this.#textGradientBottom.classList.add("uikit-text-gradient-bottom")
 
             setTimeout(() => {
                 this.#panel.classList.remove("hide");
@@ -44,7 +48,13 @@ export class UIKitInterface {
             frag.appendChild(this.#panel);
             this.#panel.appendChild(this.#scrollArea);
             this.#panel.appendChild(this.#buttons);
+            this.#panel.appendChild(this.#textGradientBottom);
         })
+    }
+
+    removeBackground() {
+        HTMLHelper.ofId("uikit_blur").classList.add("no-display")
+        return this
     }
 
     createDefaultButtons() {
@@ -64,6 +74,14 @@ export class UIKitInterface {
         let p = document.createElement("header");
         p.classList.add("uikit-textwidget");
         p.textContent = text;
+        this.#scrollArea.appendChild(p);
+        return this;
+    }
+
+    unsafe_addRawParagraph(text) {
+        let p = document.createElement("header");
+        p.classList.add("uikit-textwidget");
+        p.innerHTML = text;
         this.#scrollArea.appendChild(p);
         return this;
     }
@@ -149,6 +167,7 @@ export class UIKitInterface {
 
     close() {
         if (this.#pendingForRemoval) return;
+
         for (const listener of this.#closeListeners) {
             try {
                 listener();
@@ -172,6 +191,10 @@ export class UIKitInterface {
         InterfaceUtil.unregisterInterface(this)
 
         setTimeout(() => {
+            HTMLHelper.ofId("uikit_blur").classList.remove("no-display")
+            this.#buttons.remove()
+            this.#textGradientBottom.remove()
+            this.#scrollArea.remove()
             this.#panel.remove();
         }, 1000)
     }

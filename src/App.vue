@@ -203,13 +203,6 @@ import {PROGRAM_NAME_TITLE_UNCOLORED, PROGRAM_NAME_TITLE_COLORED} from "./core/C
   <div id="uikit">
 
   </div>
-  <div id="changelog" class="changelog hide smooth-hide">
-    <header class="changelog-title" id="changelog-title"></header>
-    <button class="changelog-ignore changelog-button" id="changelog-ignore">Ignore</button>
-    <button class="changelog-update changelog-button" id="changelog-update">Update</button>
-    <header class="changelog-text" id="changelog-text" spellcheck="false" readonly="readonly"></header>
-    <div class="changelog-text-gradient"></div>
-  </div>
   <div id="pill-contains" class="pill-contains smooth-hide hide">
     <div class="pill-profile" id="pill-profile">
 

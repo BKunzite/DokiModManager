@@ -19,7 +19,7 @@ Changes
 Bug Fixes
 - Fixed "Invalid Name" For Every Name
     - Invalid Names Will Now Be Checked Based On OS
-    - Rename Failure Will No Return To Main Screen
+    - Rename Failures Will No Longer Return To Main Screen
     - Rename Will No Longer Reload All Mods
 - Fixed odd transition when Favorting/Pinning a mod
 - Fixed Set Install Directory on Home Page Ignoring Input
@@ -31,6 +31,7 @@ Bug Fixes
 macOS Changes
 - Fixed Background Blur Issues
 - Added .rpa support
+- Added Profiles Support (And Reset Save Data)
 
 Routine Linux Patches
 - Properly fixed linux builds
