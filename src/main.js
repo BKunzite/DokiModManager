@@ -319,8 +319,6 @@ async function loadConfig(path) {
 
 	    let response = await new Promise(resolve => notification.listen(r => resolve(r)));
 
-	    Hud.hide("changelog")
-
 	    if (response) {
 		await invoke("open_path", {
 		    path: configPath
