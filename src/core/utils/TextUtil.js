@@ -8,8 +8,7 @@ const replacePattern1 = /(\b(https?|ftp):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9
 const replacePattern2 = /(^|[^\/])(www\.[\S]+(\b|$))/gim;
 const replacePattern3 = /(([a-zA-Z0-9\-\_\.])+@[a-zA-Z\_]+?(\.[a-zA-Z]{2,6})+)/gim;
 const nameFormatRegex = /\b(?:ddlc|renpy7mod|renpy8mod|renpy8-ddlcmod)\b[\s\-_+]*|[\s\-_+]+/gi;
-const spaceCamelCaseRegex = /([\p{Ll}\p{Nd}])(?=\p{Lu})|(\p{Lu})(?=\p{Lu}\p{Ll})/gu;
-const spaceCamelCaseTestRegex = /([\p{Ll}\p{Nd}])(?=\p{Lu})|(\p{Lu})(?=\p{Lu}\p{Ll})/u;
+const spaceCamelCaseRegex = /(?<=[\p{Ll}\p{Nd}])(?=\p{Lu})|(?<=[\p{Ll}\p{Nd}]\p{Lu}+)(?=\p{Lu}\p{Ll})/gu;
 
 export const STRINGS = {
     SPACE: " ",
@@ -157,8 +156,7 @@ export function getTextWidth(text, font) {
 
 export function formatModName(text) {
     const returnText = text.replace(nameFormatRegex, " ");
-    if (spaceCamelCaseTestRegex.test(returnText) === false) return returnText.trim();
-    return returnText.replace(spaceCamelCaseRegex, '$1$2 ').trim();
+    return returnText.replace(spaceCamelCaseRegex, '$& ').trim();
 }
 
 /**

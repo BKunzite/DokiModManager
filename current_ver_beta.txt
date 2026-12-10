@@ -1,4 +1,5 @@
-1.8.2-beta
+1.8.2-release
+Recommended (Bug Fixes)
 
 I have not been pushing out updates at the rate that I should be,
 I will try to push out a couple more updates before Christmas comes.

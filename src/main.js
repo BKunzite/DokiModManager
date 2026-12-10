@@ -832,7 +832,7 @@ async function requestDirectory(directoryPath = undefined) {
 			AssetsManager.Sound.play(AssetsManager.Sound.CLICK_SOUND)
 			Hud.hide("loader")
 			Hud.show("main")
-		    }, 100)
+		    }, mods_to_complete * 1.5)
 
 		    resolve()
 		})
@@ -1380,7 +1380,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 
 	    modDescription =
 		"<span style='user-select: text;'>"
-		+ (!Hud.isVoid(escapedModCredits) ? escapedModCredits : "No credits.")
+		+ (!Hud.isVoid(escapedModCredits) ? escapedModCredits : "No description was provided with this mod.")
 		+ "</span>"
 		+ "<span style='color: rgb(150,150,150); font-size: 0.75rem'>"
 		+ "<br><br>"
@@ -3848,6 +3848,7 @@ async function onLoad() {
     PreventDefaults.init()
     OSUtil.init()
     programData.init()
+    await TestSuite.runUponInit()
 
     Logger.log("Initializing Listeners. (" + (Date.now() - onLoadStartTime) + "ms).");
 

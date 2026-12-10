@@ -95,22 +95,11 @@ The linux build will go outside of beta once 2.0.0 (26.xx.xx/27.xx.xx) comes out
 - Non-Debian Users May Have Other Issues
 
 # Roadmap
-
-1.8.2 Is Planned To Release **December 4**.
-#### Remaining Work:
-- Linux Optimization
-
 #### Current Cycle
 1.8.2 Alpha <br>
 1.8.2 Beta <br>
-**_1.8.2 Release Candidate ⇒ Current Development Cycle_** <br>
-1.8.2 Release <br>
-
-| Tasks (Descending Importance 1.8.2) | Time Required | Completed? |
-|--------------------------------------------------|---------------|------------|
-| Settings Builder (1.8.5)                         | 1 Day(s)      | ☑          |
-| Opt-Out Christmas Theme (1.8.5)                  | 1 Day(s)      | ☑          |
-| Search Options (1.8.5)                           | 1 Day(s)      | ☑    |
+1.8.2 Release Candidate <br>
+**_1.8.2 Release ⇒ Current Development Cycle_** <br>
 
 | Tasks (Descending Importance 27.1.0) | Time Required | Completed? |
 |--------------------------------------------------|---------------|------------|

@@ -2888,6 +2888,11 @@ body {
     animation: 3s spin linear infinite;
 }
 
+.sidebutton.pause-for-unfocused:hover::before,
+.sidebutton.pause-for-unfocused:hover::after {
+    animation-play-state: paused;
+}
+
 [os-type="linux"] .sidebutton:hover::before {
     border-radius: 1rem;
     corner-shape: round;
