@@ -1116,7 +1116,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
     const launcher = new LauncherAbstract({
 	item: sidetext,
 	location: selectedPath + pathSeparator + name,
-	absolute_location: OS.TYPE.MAC ?
+	absolute_location: getOSType() === OS.TYPE.MAC ?
 				modDirectory + terminatePath("/DDLC.app/Contents/Resources/autorun"):
 		modDirectory,
 	preload: {},
