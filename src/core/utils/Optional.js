@@ -1,5 +1,9 @@
 import {isDir} from "tauri-plugin-fs-pro-api";
-import {readDir} from "@tauri-apps/plugin-fs";
+import {BaseDirectory, readDir} from "@tauri-apps/plugin-fs";
+import {pathSeparator} from "./FileSystem";
+import ConfigDataHelper from "./ConfigDataHelper";
+import {DDLC_FOLDER_NAME} from "../Constants";
+import TestSuite from "../manager/TestSuite";
 
 class Option {
     #content = null;
@@ -86,6 +90,35 @@ export default class Optional {
 	    return new ReadDirOption(path);
 	} else {
 	    return new ReadDirOption(null);
+	}
+    }
+
+    /**
+     * @param {string} path
+     * @returns {Promise<Object.<string, DirEntry[]>>}
+     */
+    static async batchReadDir(path) {
+	const isPathValid = await isDir(path);
+	if (isPathValid) {
+	    return new Promise(async resolve => {
+		const children = await (await this.readDir(path)).getResult()
+		const names = []
+		for (const child of children) {
+		    if (!child.isDirectory) continue
+		    names.push(child.name)
+		}
+		const results = await Promise.all(names.map(p => readDir(path + pathSeparator + (
+		    ConfigDataHelper.extendedFolderCache.has(p) ? p + pathSeparator + DDLC_FOLDER_NAME : p
+		))))
+
+		resolve(
+		    Object.fromEntries(names.map((d, i) => [d, results[i]]))
+		)
+	    })
+	} else {
+	    return new Promise(resolve => {
+		resolve({})
+	    })
 	}
     }
 

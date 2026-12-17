@@ -10,9 +10,11 @@ class SeasonsManager {
     async init(season = this.SEASON.NONE) {
         switch (season) {
             case this.SEASON.CHRISTMAS:
+                console.log("Christmas Loading")
                 await Christmas.init();
                 break;
-            case this.SEASON.NONE:
+            default:
+                console.log("No season!")
                 break;
         }
     }

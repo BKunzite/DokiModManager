@@ -1,6 +1,7 @@
 import Logger from "./Logger";
 
 let os_type;
+let os_exec;
 
 export const OS = {
     "TYPE": {
@@ -26,6 +27,10 @@ export const INVALID_MAC_BINARIES = [
     "zsyncmake",
     "librenpython.dylib"
 ]
+
+export function getWorkingChildModName() {
+    return os_exec ? os_exec : os_exec = (getOSType() === OS.TYPE.MAC ? OS.EXECUTABLE.MAC : "renpy")
+}
 
 export function getOSType() {
     if (os_type !== undefined) return os_type;

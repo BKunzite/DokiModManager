@@ -96,10 +96,10 @@ The linux build will go outside of beta once 2.0.0 (26.xx.xx/27.xx.xx) comes out
 
 # Roadmap
 #### Current Cycle
-1.8.2 Alpha <br>
-1.8.2 Beta <br>
-1.8.2 Release Candidate <br>
-**_1.8.2 Release ⇒ Current Development Cycle_** <br>
+**_1.8.3 Alpha ⇒ Current Development Cycle_** <br>
+1.8.3 Beta <br>
+1.8.3 Release Candidate <br>
+1.8.3 Release <br>
 
 | Tasks (Descending Importance 27.1.0) | Time Required | Completed? |
 |--------------------------------------------------|---------------|------------|

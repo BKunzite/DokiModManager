@@ -14,7 +14,9 @@ class Christmas {
         jingle_audio.volume = 0.1;
         jingle_audio.loop = true;
         if (programData.getOr("sound", true) === false) return;
-        await jingle_audio.play();
+        jingle_audio.play().then(() => {}).catch(e => {
+            console.log("System does not allow audio playback!\n" + e)
+        })
     }
 
     async destroy() {

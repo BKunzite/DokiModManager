@@ -1,37 +1,18 @@
-1.8.2-release
+1.8.3-alpha
 Recommended (Bug Fixes)
 
 Changes
-- Changed to Christmas Theme
-- Removed Old Report System (Create a ticket in the discord)
-- Added Discord Invite Button
-- Settings Panel
-    - Toggle On/Off Sound, Seasons, And Performance Mode
-- Option To Sort Mods
-    - ALSO First Load Will Likely Take A Second Or Two Longer
-    - This Is Because It Needs To Fetch
-      Creation Date Of Mod Folders
-- Improved Archive Nest Resolver
-- Improved Nested Archive Resolver
+- Improved Loading
+    - Only really noticeable for people
+    with a lot of mods, but boot times
+    have shrunk dramatically
 
 Bug Fixes
-- Fixed "Invalid Name" For Every Name
-    - Invalid Names Will Now Be Checked Based On OS
-    - Rename Failures Will No Longer Return To Main Screen
-    - Rename Will No Longer Reload All Mods
-- Fixed odd transition when Favorting/Pinning a mod
-- Fixed Set Install Directory on Home Page Ignoring Input
-- Mod Descriptions Now Are Properly Formatted
-- Fixed Reset Data
-- Fixed Weird Google Drive Bug Causing Drive To Not Load
-- *.rpa files fixed
+
 
 macOS Changes
-- Fixed Background Blur Issues
-- Added .rpa support
-- Added Profiles Support (And Reset Save Data)
+
 
 Routine Linux Patches
-- Properly fixed linux builds
-- Fixed 'rl_print' style errors (from readline.so.8) (for real this time)
-- Fixed Exit Music Redux & Salvation Remake
+- Fixed issue with launching
+    - Webkit blocks sound by default, causing it to fail to boot

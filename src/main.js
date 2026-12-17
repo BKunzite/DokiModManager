@@ -75,7 +75,7 @@ import {
     PROGRAM_NAME,
     WARN_GENERIC_DATA_PATHS
 } from "./core/Constants";
-import OSUtil, {DDLC_FOLDER_REGEX, getOSType, INVALID_MAC_BINARIES, OS} from "./core/utils/OSUtil";
+import OSUtil, {getOSType, getWorkingChildModName, INVALID_MAC_BINARIES, OS} from "./core/utils/OSUtil";
 import {pathSeparator, supportedModPackage, terminatePath, validateName} from "./core/utils/FileSystem";
 import Logger from "./core/utils/Logger";
 import DownloadsManager from "./core/download/DownloadsManager"
@@ -83,7 +83,7 @@ import PreventDefaults from "./core/utils/PreventDefaults";
 import Hud from "./core/utils/HTMLHelper";
 import Units from "./core/utils/Units";
 import SeasonsManager from "./core/seasonal/SeasonsManager";
-import programData from "./core/utils/ConfigDataHelper";
+import ProgramDataUtil from "./core/utils/ConfigDataHelper";
 import AssetsManager from "./core/manager/AssetsManager";
 import DOMBatch from "./core/fragment/DOMBatch";
 import {getCurrentWindow} from "@tauri-apps/api/window";
@@ -266,7 +266,7 @@ async function syncCovers() {
 }
 
 function onWindowFocusChanged(focus) {
-    if (programData.getOr("performant", false)) {
+    if (ProgramDataUtil.getOr("performant", false)) {
 	focus = false
     }
 
@@ -293,7 +293,7 @@ async function loadConfig(path) {
     const configPath = path + pathSeparator + "client-config.json";
     const hasConfig = await isExist(configPath)
     const hostname = await invoke("get_host_name", {})
-    let configData = programData
+    let configData = ProgramDataUtil
 	.set("user_name", hostname)
 	.withPath(configPath)
 
@@ -313,7 +313,7 @@ async function loadConfig(path) {
 	} catch (e) {
 	    console.error("Failed to parse config file: " + e);
 
-	    let notification = new UpdateAlert("Critical Error | Cannot Load Config",
+	    let notification = new UpdateInfo("Critical Error | Cannot Load Config",
 		formattedHtmlEscape("File: " + configPath + "\n\n" + e + "\n\nData:\n" + (await readTextFile(configPath)).split("\n").map((line, index) => index + "|  " + line).join("\n"))
 	    );
 
@@ -342,6 +342,7 @@ async function loadConfig(path) {
 	.default("sound", true)
 	.default("seasons", false)
 	.default("performant", false)
+	.default("extendedFolderCache", [])
 	.post()
 
     Logger.log("Cover Id: " + configData.get("coverId"))
@@ -351,9 +352,10 @@ async function loadConfig(path) {
     isTutorialComplete = configData.get("tutorial");
     currentBackgroundOffset = configData.get("bg_offset");
     currentUserName = configData.get("user_name");
+    ProgramDataUtil.extendedFolderCache = new Set(configData.get("extendedFolderCache"))
 
     await SeasonsManager.init(
-	programData.getOr("seasons", false) ? CURRENT.SEASON : SeasonsManager.SEASON.NONE
+	ProgramDataUtil.getOr("seasons", false) ? CURRENT.SEASON : SeasonsManager.SEASON.NONE
     )
 
     onWindowFocusChanged(true)
@@ -444,14 +446,10 @@ async function updateCoverImages(isLoading = false) {
 	for (let i = covers.length() - 1; i >= 0; i--) {
 	    const coverBackground = document.createElement("div");
 	    const coverImage = preloadCovers.ofCover(i).cloneNode(true);
-	    const coverText = document.createElement("button");
 
 	    coverImage.classList.add("covers-image");
 
 	    coverBackground.classList.add("covers-cover");
-
-	    coverText.classList.add("covers-text");
-	    coverText.innerHTML = "&#60450;"
 
 	    coverImage.addEventListener("mouseup", () => {
 		currentBackgroundCover = coverIdToShortMap.get(i);
@@ -459,6 +457,10 @@ async function updateCoverImages(isLoading = false) {
 	    })
 
 	    if (i > 5) {
+		const coverText = document.createElement("button");
+		coverText.classList.add("covers-text");
+		coverText.innerHTML = "&#60450;"
+
 		coverText.addEventListener("mouseup", () => {
 		    remove(covers.get(i));
 		    covers.splice(i, 1);
@@ -480,13 +482,13 @@ async function updateCoverImages(isLoading = false) {
     })
 
     if (isLoading) {
-		setTimeout(() => {
-			images.scrollTo({
-				left: -images.scrollWidth,
-				top: 0,
-				behavior: "instant"
-			})
-		}, 0)
+	setTimeout(() => {
+	    images.scrollTo({
+		left: -images.scrollWidth,
+		top: 0,
+		behavior: "instant"
+	    })
+	}, 0)
     }
 }
 
@@ -496,14 +498,15 @@ async function updateCoverImages(isLoading = false) {
  */
 
 async function saveConfig() {
-    await programData.map({
+    await ProgramDataUtil.map({
 	coverId: currentBackgroundCover,
 	totalTime: totalPlayTime,
 	version: CLIENT_VERSION,
 	tutorial: isTutorialComplete,
 	language: TranslationUtil.getLanguage(),
 	bg_offset: currentBackgroundOffset,
-	user_name: currentUserName
+	user_name: currentUserName,
+	extendedFolderCache: [...ProgramDataUtil.extendedFolderCache]
     }).save()
 }
 
@@ -612,7 +615,7 @@ async function setTheme(name, first) {
     document.body.style.setProperty("--primary-color", CLIENT_THEMES[name].primary_color)
     document.body.style.setProperty("--primary-color-saturated", CLIENT_THEMES[name].primary_color_saturated)
 
-    programData.set("theme", name)
+    ProgramDataUtil.set("theme", name)
     if (!first) {
 	await saveConfig()
     }
@@ -754,7 +757,7 @@ async function requestDirectory(directoryPath = undefined) {
 	}
 
 	clearLaunchers()
-	const files = await readDir(selectedPath);
+	const directoryChildren = await ((await Optional.readDir(selectedPath)).getResult())
 
 	Hud.ofId("search").value = STRINGS.EMPTY
 	Hud.show("loader")
@@ -762,83 +765,64 @@ async function requestDirectory(directoryPath = undefined) {
 
 	// Update Mods List
 
+	const mods_to_complete = directoryChildren.length;
+	const startTime = Date.now()
+	const docFrag = DOMBatch.inline("modlist")
 	let finished_mods = 0;
-	let mods_to_complete = 0;
 	let finished = []
 	let promiseEntry = []
 	let working_mods_count = 0
-	let docFrag = DOMBatch.inline("modlist")
-	const startTime = Date.now()
-	let isConsumingCreationDates = false;
 	let creationDates = undefined;
+	let findingCreationDates = false
+	let isDirty = false
 
 	const getCreationDates = async () => {
-	    if (creationDates === undefined && !isConsumingCreationDates) {
-		const creation_dates = await TestSuite.timeFunction("get_creation_dates", async () => await invoke("get_creation_date", {
+	    if (creationDates === undefined && !findingCreationDates) {
+		findingCreationDates = true
+		creationDates = await TestSuite.timeFunction("get_creation_dates", async () => await invoke("get_creation_date", {
 		    pathStr: selectedPath
-		}))
-		creationDates = creation_dates;
-		return creation_dates;
+		}));
+		findingCreationDates = false
+		return creationDates;
 	    } else {
-		await WaitInterval.waitForPromise(async (resolve2) => {
-		    if (creationDates !== undefined) {
-			resolve2()
-		    }
-		}, 100)
-		Logger.info(creationDates, "Cache")
+		if (findingCreationDates) {
+		    await WaitInterval.waitForPromise(async (resolve2) => {
+			if (!findingCreationDates) {
+			    resolve2()
+			}
+		    }, 100)
+		}
+		Logger.info(creationDates, "Creation Date Cache Hit")
 
 		return creationDates;
 	    }
 	}
 
-	if (!programData.getOr("cached_install_dates", false)) {
-	    await programData.set("cached_install_dates", true).save()
+	if (!ProgramDataUtil.getOr("cached_install_dates", false)) {
+	    await ProgramDataUtil.set("cached_install_dates", true).save()
 	    await getCreationDates()
 	}
 
-	for (const entry of files) {
-	    if (entry.isDirectory) {
-		mods_to_complete++;
-		promiseEntry.push(
-		    addMod(entry.name, getCreationDates)
-			.then((val) => {
-			    finished_mods++;
-			    if (val === undefined) return
-			    finished.push(entry.name)
-			    working_mods_count++;
-			    docFrag.append(val)
-			})
-			.catch(err => {
-			    finished_mods++;
-			    Logger.warn("Failed To Add Mod: " + entry.name + "\n" + err)
-			})
-		)
-	    }
+	for (const entry of directoryChildren) {
+	    if (!entry.isDirectory) continue
+	    const dirName = entry.name
+	    const wasDirty = ProgramDataUtil.extendedFolderCache.has(dirName)
+	    promiseEntry.push(
+		addMod(wasDirty, dirName, getCreationDates, false, (val) => {
+		    finished_mods++;
+		    if (val === undefined) return
+		    finished.push(dirName)
+		    if (!wasDirty && ProgramDataUtil.extendedFolderCache.has(dirName)) {
+			isDirty = true
+		    }
+		})
+	    )
 	}
 
 	return new Promise(async (resolve) => {
-	    Promise
-		.all(promiseEntry)
-		.then(() => {
-		    docFrag.finalize()
-
-		    Hud.setLoadingBar(100)
-		    Hud.ofId("nummods").textContent = working_mods_count.toString();
-		    Hud.setLoadingSubtitle("Loaded Mods | Loading GUI")
-		    Logger.log("Finished Loading DDMM - Enjoy!")
-		    Logger.log("Time Taken: " + (Date.now() - startTime) + "ms")
-
-		    setTimeout(() => {
-			AssetsManager.Sound.play(AssetsManager.Sound.CLICK_SOUND)
-			Hud.hide("loader")
-			Hud.show("main")
-		    }, mods_to_complete * 1.5)
-
-		    resolve()
-		})
-
+	    let isComplete = false
 	    WaitInterval.waitFor(async (resolve2) => {
-		if (finished_mods === mods_to_complete) {
+		if (isComplete) {
 		    resolve2()
 		} else {
 		    Hud.setLoadingBar((finished_mods / mods_to_complete) * 100)
@@ -846,6 +830,36 @@ async function requestDirectory(directoryPath = undefined) {
 		    finished = []
 		}
 	    }, 100)
+
+	    let data = await Promise.all(promiseEntry)
+	    isComplete = true
+
+	    let count = 0
+	    for (const val of data) {
+		if (val === undefined) continue
+		count++
+		docFrag.append(val)
+	    }
+
+	    docFrag.finalize()
+	    if (isDirty) {
+		Logger.info("Updated Cache!")
+		await saveConfig()
+	    }
+
+	    Hud.setLoadingBar(100)
+	    Hud.ofId("nummods").textContent = count.toString();
+	    Hud.setLoadingSubtitle("Loaded Mods | Loading GUI")
+	    Logger.log("Finished Loading DDMM - Enjoy!")
+	    Logger.log("Time Taken: " + (Date.now() - startTime) + "ms")
+
+	    setTimeout(() => {
+		AssetsManager.Sound.play(AssetsManager.Sound.CLICK_SOUND)
+		Hud.hide("loader")
+		Hud.show("main")
+	    }, mods_to_complete * 1.5)
+
+	    resolve()
 	})
 
     }
@@ -869,55 +883,39 @@ function formatTimeSince(time) {
 
 /**
  * Add Mods to List
+ * @param {boolean} extendedCached
  * @param {string} name Name Of Mod To Add
  * @param {() => Promise<{}>} getCreationDates
  * @param {boolean} install
+ * @param onCompleted
  * @returns {Promise<HTMLElement | undefined>}
  */
 
-async function addMod(name, getCreationDates = undefined, install = false) {
-    let modDirectory = selectedPath + pathSeparator + name;
-    let isValidMod = false;
-
-    const localFilesOptional = await Optional.readDir(modDirectory);
-
-    if (localFilesOptional.isNone()) {
-	Logger.warn("Mod " + name + " Does Not Exist! (path: " + selectedPath + pathSeparator + name + ")")
-	return undefined
-    }
-
-    const localFiles = await localFilesOptional.getResult();
-
-    for (const localEntry of localFiles) {
-	if (DDLC_FOLDER_REGEX.exec(localEntry.name) !== null) {
-	    isValidMod = true;
-	    break;
-	}
-    }
+async function addMod(extendedCached, name, getCreationDates = undefined, install = false, onCompleted = (v) => {}) {
+    const standardFolderPath = selectedPath + pathSeparator + name
+    const expandedFolderPath = standardFolderPath + pathSeparator + DDLC_FOLDER_NAME
+    let modDirectory = extendedCached ? expandedFolderPath : standardFolderPath
+    let isValidMod = await isDir(modDirectory + pathSeparator + getWorkingChildModName());
 
     if (!isValidMod) {
-	modDirectory = selectedPath + pathSeparator + name + pathSeparator + DDLC_FOLDER_NAME
-	const optional = await Optional.readDir(modDirectory)
+	modDirectory = extendedCached ? standardFolderPath : expandedFolderPath
+	isValidMod = await isDir(modDirectory + pathSeparator + getWorkingChildModName());
 
-	if (optional.isSome()) {
-	    for (const localEntry of await optional.getResult()) {
-		if (DDLC_FOLDER_REGEX.exec(localEntry.name) !== null) {
-		    isValidMod = true;
-		    break;
-		}
-	    }
+	if (!isValidMod) {
+	    Logger.warn("DDLC.exe / Ren'Py folder not found in " + name + " (" + standardFolderPath + " / " + expandedFolderPath + ")")
+	    return undefined
+	} else if (extendedCached) {
+	    ProgramDataUtil.extendedFolderCache.delete(name)
+	} else {
+	    ProgramDataUtil.extendedFolderCache.add(name)
 	}
-    }
 
-    if (!isValidMod) {
-	Logger.warn("DDLC.exe / Ren'Py folder not found in " + name + " (" + modDirectory + ")")
-	return undefined
+	Logger.warn("Missed cache for mod " + name)
     }
 
     // Create SideButton And Load Config
 
-    let hasConfig = false;
-    const configPath = selectedPath + pathSeparator + name + pathSeparator + ".ddmm.config.json";
+    const configPath = standardFolderPath + pathSeparator + ".ddmm.config.json";
     let configData = {
 	author: TranslationUtil.of("unknown"),
 	time: 0,
@@ -946,6 +944,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
     };
 
     let searchGame = async () => {
+	Logger.info("Calling search game for mod " + name)
 	gameExePath = undefined;
 	const osType = getOSType()
 	for (const localEntry of await readDir(modDirectory)) {
@@ -1002,7 +1001,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 
 	    if (gameExePath === undefined || !await isExist(modDirectory + pathSeparator + gameExePath)) {
 		Logger.warn("No functional executable found in " + modDirectory)
-		throw new Error("No executable found!\nPath: " + modDirectory + "\nExecutable: " + gameExePath + "\nFiles: " + localFiles.map(v => v.name).join(", "))
+		throw new Error("No executable found!\nPath: " + modDirectory + "\nExecutable: " + gameExePath + "\nFiles: ")
 	    } else {
 		Logger.warn("Using DDLC Executable For Mod: " + name + " (" + gameExePath + ")")
 	    }
@@ -1017,14 +1016,14 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 	await saveModData();
     }
 
-    for (const localEntry of localFiles) {
-	if (localEntry.name === ".ddmm.config.json") {
-	    hasConfig = true;
-	    break;
-	}
+    const noConfig = async () => {
+	await create(configPath)
+	const data = await metadata(selectedPath + pathSeparator + name);
+	configData.size = data.size;
+	await saveModData();
     }
 
-    if (hasConfig) {
+    try {
 	let contents = await readTextFile(configPath);
 	let migrateCover = false;
 
@@ -1045,22 +1044,18 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 		}
 	    }
 
+	    if (configData["executable"] !== undefined) gameExePath = configData["executable"]
+
 	    if (migrateCover && coverIdToShortMap.has(configData.coverId)) {
 		Logger.info("Migrated Cover ID: " + configData.coverId + " -> " + coverIdToShortMap.get(configData.coverId))
 		configData.coverId = coverIdToShortMap.get(configData.coverId);
 		await saveModData();
 	    }
 	} catch (e) {
-	    Logger.warn("Failed To Parse Config File For Mod: " + configPath)
-	    hasConfig = false;
+	    Logger.warn("Failed To Parse Config File For Mod: " + configPath + " cause: " + e)
 	}
-    }
-
-    if (!hasConfig) {
-	await create(configPath)
-	const data = await metadata(selectedPath + pathSeparator + name);
-	configData.size = data.size;
-	await saveModData();
+    } catch {
+	await noConfig()
     }
 
     if (configData.install_date === -1 && getCreationDates !== undefined) {
@@ -1068,18 +1063,10 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 	if (creation_dates[name] === undefined) {
 	    Logger.warn("Failed To Get Creation Date For Mod: " + name)
 	} else {
-	    Logger.log("Setting install date for " + name)
+	    Logger.log("Setting install date for " + modDirectory)
 	    configData.install_date = creation_dates[name]
 	    await saveModData();
 	}
-    }
-
-    if (configData.executable === undefined || configData.executable.length === 0 || !await isExist(modDirectory + pathSeparator + configData.executable)) {
-	Logger.log("searching for executable in " + modDirectory + " (" + name + ")")
-	await searchGame();
-    } else {
-	gameExePath = configData.executable;
-	escapedModCredits = configData.credits !== undefined ? formattedHtmlEscape(configData.credits.trim()) : undefined;
     }
 
     if (Hud.isVoid(configData.coverId)) {
@@ -1097,7 +1084,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 
     let launch_time = Date.now();
 
-    if (programData.getOr("performant", false)) {
+    if (ProgramDataUtil.getOr("performant", false)) {
 	sidetext.classList.add("pause-for-unfocused")
     }
 
@@ -1112,13 +1099,13 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 	sidetext.innerHTML = normalText
     }
 
-    observer.observe(sidetext);
+    setTimeout(() => observer.observe(sidetext), 0)
     const launcher = new LauncherAbstract({
 	item: sidetext,
 	location: selectedPath + pathSeparator + name,
 	absolute_location: getOSType() === OS.TYPE.MAC ?
-				modDirectory + terminatePath("/DDLC.app/Contents/Resources/autorun"):
-		modDirectory,
+	    modDirectory + terminatePath("/DDLC.app/Contents/Resources/autorun") :
+	    modDirectory,
 	preload: {},
 	isFavorite: configData.favorite,
 	nameId: name.toLowerCase(),
@@ -1127,9 +1114,9 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 		case SORT_TYPE.Alphabetical:
 		    return configData.pinned ? prefixCharacterIndex - 244 : (configData.favorite ? prefixCharacterIndex - 122 : prefixCharacterIndex)
 		case SORT_TYPE.Size:
-		    return configData.size === 0 ? 2147483647 : 2147483647 - Math.round(configData.size/1000);
+		    return configData.size === 0 ? 2147483647 : 2147483647 - Math.round(configData.size / 1000);
 		case SORT_TYPE.Play_Time:
-		    return configData.time === 0 ? 2147483647 : 2147483647 - Math.round(configData.time/1000);
+		    return configData.time === 0 ? 2147483647 : 2147483647 - Math.round(configData.time / 1000);
 		case SORT_TYPE.Install_Date:
 		    return configData.install_date === -1 ? 2147483647 : Math.round((Date.now() - configData.install_date) / 10_000);
 		case SORT_TYPE.Last_Played:
@@ -1235,7 +1222,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 		    await saveModData();
 		}
 
-		if (Hud.isVoid(gameExePath) || (getOSType() === OS.TYPE.LINUX && !gameExePath.endsWith(".sh")) || (getOSType() === OS.TYPE.WINDOWS && !gameExePath.endsWith(".exe"))) {
+		if (Hud.isVoid(gameExePath) || (getOSType() === OS.TYPE.LINUX && !gameExePath.endsWith(".sh")) || (getOSType() === OS.TYPE.WINDOWS && !gameExePath.endsWith(".exe")) || !await isExist(gameExePath)) {
 		    await searchGame()
 		}
 
@@ -1395,7 +1382,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
 		(hasCustomExecutable ?
 		    TranslationUtil.of("yes") + " — " + (getOSType() === OS.TYPE.MAC && gameExePath.includes('/') ? getLastPath() : gameExePath) :
 		    TranslationUtil.of("no"));
-	    	+"</span>";
+	    +"</span>";
 
 
 	    Hud.setHeart(configData.favorite)
@@ -1466,6 +1453,7 @@ async function addMod(name, getCreationDates = undefined, install = false) {
     launcher.getFunctions().preloadImages().then(() => {
     });
 
+    setTimeout(onCompleted, 0, sidetext)
     return sidetext
 }
 
@@ -1502,36 +1490,32 @@ async function getRenpy(dir) {
     const optional = await Optional.readDir(tld);
     if (optional.isNone()) return undefined
     const dirFiles = await optional.getResult();
+    const entries = dirFiles.map(v => v.name)
 
-    for (const localEntry of dirFiles) {
-	switch (localEntry.name) {
-	    case "__init__.py": {
-		const code = await readTextFile(tld + pathSeparator + localEntry.name);
-		const lines = code.split("\n");
-		for (const line of lines) {
-		    if (line.startsWith("version_tuple = ") && !line.includes("*")) {
-			renpy = line.replace("version_tuple = (", STRINGS.EMPTY).replace(", vc_version)", STRINGS.EMPTY).replaceAll(", ", ".");
-			break;
-		    } else if (line.trim().startsWith("version_tuple = ") && line.trim().includes("(8") && !line.includes("*")) {
-			renpy = line.trim().replace("version_tuple = ", STRINGS.EMPTY).replace("VersionTuple", STRINGS.EMPTY).replace("(", STRINGS.EMPTY).replace(", vc_version)", STRINGS.EMPTY).replaceAll(", ", ".");
-			break;
-		    }
-		}
+    if (entries.includes("__init__.py")) {
+	const code = await readTextFile(tld + pathSeparator + "__init__.py");
+	const lines = code.split("\n");
+	for (const line of lines) {
+	    if (line.startsWith("version_tuple = ") && !line.includes("*")) {
+		renpy = line.replace("version_tuple = (", STRINGS.EMPTY).replace(", vc_version)", STRINGS.EMPTY).replaceAll(", ", ".");
 		break;
+	    } else if (line.trim().startsWith("version_tuple = ") && line.trim().includes("(8") && !line.includes("*")) {
+		renpy = line.trim().replace("version_tuple = ", STRINGS.EMPTY).replace("VersionTuple", STRINGS.EMPTY).replace("(", STRINGS.EMPTY).replace(", vc_version)", STRINGS.EMPTY).replaceAll(", ", ".");
+		break;
+	    } else if (line.trim().startsWith("version_tuple = ") && line.includes("*")) {
+		break
 	    }
-	    case "vc_version.py": {
-		const code = await readTextFile(tld + pathSeparator + localEntry.name);
-		const lines = code.split("\n");
-		for (const line of lines) {
-		    if (line.startsWith("version = ")) {
-			renpy = line.replace("version = ", STRINGS.EMPTY).replaceAll("'", STRINGS.EMPTY).replace("u", STRINGS.EMPTY);
-			break;
-		    }
-		}
+	}
+    }
+    if (Hud.isVoid(renpy) && entries.includes("vc_version.py")) {
+	const code = await readTextFile(tld + pathSeparator + "vc_version.py");
+	const lines = code.split("\n");
+	for (const line of lines) {
+	    if (line.startsWith("version = ")) {
+		renpy = line.replace("version = ", STRINGS.EMPTY).replaceAll("'", STRINGS.EMPTY).replace("u", STRINGS.EMPTY);
 		break;
 	    }
 	}
-	if (renpy !== undefined) break;
     }
 
     Logger.log("Ren'Py Version: " + renpy);
@@ -2054,12 +2038,12 @@ async function loadCurrentProfileData(reload, reset_data) {
 }
 
 async function loadProfileData(self_data, upstream) {
-	Logger.info("LoadProfileData!")
-	await mkdir(upstream, {recursive: true});
+    Logger.info("LoadProfileData!")
+    await mkdir(upstream, {recursive: true});
     for (const f in self_data) {
 	const file = self_data[f]
-		Logger.info(upstream + pathSeparator + f)
-		Logger.info(file)
+	Logger.info(upstream + pathSeparator + f)
+	Logger.info(file)
 	if (typeof file === "object") {
 	    await mkdir(upstream + pathSeparator + f, {recursive: true});
 	    await loadProfileData(file, upstream + pathSeparator + f)
@@ -2071,7 +2055,7 @@ async function loadProfileData(self_data, upstream) {
 	    let global_path = getLauncher(currentEntry).getFunctions().absolute_location + pathSeparator + "game" + pathSeparator + "saves"
 	    let path = f.replace(/mod_saves_folder:/, STRINGS.EMPTY)
 	    n = path.replaceAll(pathSeparator, "/")
-		await mkdir(global_path, {recursive: true});
+	    await mkdir(global_path, {recursive: true});
 	    if (await isExist(global_path)) {
 		if (n.includes("/")) {
 		    for (const dir of n.split("/")) {
@@ -2117,9 +2101,9 @@ async function saveProfile() {
     const changed_profile = originalProfile !== currentProfile;
     Logger.log(await saveCurrentGamePath())
     await saveProfileData();
-	Logger.info("SaveC")
+    Logger.info("SaveC")
     await saveCurrentProfileData();
-	Logger.info("LoadC")
+    Logger.info("LoadC")
     await loadCurrentProfileData(changed_profile);
 }
 
@@ -2488,8 +2472,7 @@ async function setupIPCListeners(onLoadStartTime) {
 
 	Logger.log("Imported: " + alertPath + " AT: " + goal + " with URL: " + url)
 
-	Hud.ofId("modlist").appendChild(await addMod(goal, () => {
-	}, true))
+	Hud.ofId("modlist").appendChild(await addMod(false, goal, undefined, true))
 
 	Hud.hide("loader")
 	Hud.show("main")
@@ -2594,7 +2577,7 @@ async function setupIPCListeners(onLoadStartTime) {
 	    await loadConfig(event.payload.local_path)
 	    Logger.log("Theme (" + (Date.now() - onLoadStartTime) + "ms).")
 	    Hud.setLoadingSubtitle("Loading com.ddmm.THEME")
-	    await setTheme(programData.get("theme"), true)
+	    await setTheme(ProgramDataUtil.get("theme"), true)
 
 	    Logger.log("Version Check (" + (Date.now() - onLoadStartTime) + "ms).")
 
@@ -2619,9 +2602,9 @@ async function setupIPCListeners(onLoadStartTime) {
 		    Logger.warn("You are currently offline. Update will not be requested.")
 		}
 	    } else {
-		Logger.log("Installed Version?: " + CLIENT_VERSION, "Latest Online Version?: " + programData.get("version"))
+		Logger.log("Installed Version?: " + CLIENT_VERSION, "Latest Online Version?: " + ProgramDataUtil.get("version"))
 		Hud.ofId("version").textContent = `(${CLIENT_VERSION})`
-		if (programData.get("version") !== CLIENT_VERSION) {
+		if (ProgramDataUtil.get("version") !== CLIENT_VERSION) {
 		    if (STRINGS.isBlank(TranslationUtil.getLanguage())) {
 			forcedEnglishTranslation = true;
 		    }
@@ -2783,7 +2766,7 @@ async function setupIPCListeners(onLoadStartTime) {
 	Logger.log(oldName + " renamed to " + newName)
 
 	removeLauncher(oldName)
-	await addMod(newName)
+	await addMod(false, newName)
 	    .then(async (e) => {
 		if (e === undefined) return
 		Hud.ofId("modlist").appendChild(e)
@@ -3254,89 +3237,89 @@ async function setupHTMListeners(onLoadStartTime) {
 
     })
 
-	Hud.ofId("delete-save").addEventListener("mouseup", async () => {
-		if (currentEntry !== STRINGS.EMPTY) {
-			Hud.show("profile-blur")
+    Hud.ofId("delete-save").addEventListener("mouseup", async () => {
+	if (currentEntry !== STRINGS.EMPTY) {
+	    Hud.show("profile-blur")
 
-			let absoluteLocation = getLauncher(currentEntry).getFunctions().absolute_location;
-			let scriptsPath = absoluteLocation + pathSeparator + terminatePath("game\\scripts.rpa");
-			if (!await isExist(scriptsPath)) {
-				scriptsPath = absoluteLocation + pathSeparator + terminatePath("game\\options.rpyc");
-				if (!await isExist(scriptsPath)) {
-					Logger.warn("No save found!")
-					await sendAlertAsync("No save found!")
-					return;
-				}
-			}
-
-			/**
-			 * @type {string}
-			 */
-			const renpySaveDataLocation = await invoke("rpa_data", {
-				path: scriptsPath,
-				out: absoluteLocation,
-				option: "save_directory"
-			})
-
-			const modName = await invoke("rpa_data", {
-				path: scriptsPath,
-				out: absoluteLocation,
-				option: "config.name"
-			})
-
-			const localDataLocation = absoluteLocation + pathSeparator + "game" + pathSeparator + "saves"
-			const backupDataLocation = localPath + pathSeparator + terminatePath("store\\save_data_secondary")
-			let backupDataName = STRINGS.isBlank(modName) ? backupDataLocation + pathSeparator + currentEntry : modName + "_DDMM_data"
-			let canUseBackupLocation = false
-
-			Logger.log(localDataLocation, backupDataLocation, renpySaveDataLocation, modName)
-
-			if (STRINGS.isBlank(renpySaveDataLocation)) {
-				let secondary_name = backupDataName.split(pathSeparator).pop()
-				if (secondary_name.match(/[<>:"/\\|?*\u0000-\u001F]|[. ]$/g) || secondary_name.match(/^(con|prn|aux|nul|com\d|lpt\d)$/i)) {
-					secondary_name = secondary_name.replace(/[<>:"/\\|?*\u0000-\u001F]|[. ]$/gi, STRINGS.EMPTY)
-					secondary_name = secondary_name.replace(/^(con|prn|aux|nul|com\d|lpt\d)$/gi, STRINGS.EMPTY)
-					let comps = backupDataName.split(pathSeparator)
-					comps.pop()
-					backupDataName = comps.join(pathSeparator) + pathSeparator + secondary_name
-				}
-
-				Logger.warn(backupDataName)
-				canUseBackupLocation = await isExist(backupDataName)
-
-				if (!await isExist(backupDataLocation)) {
-					await mkdir(backupDataLocation)
-				}
-
-				if (await isExist(localDataLocation)) {
-					canUseBackupLocation = canUseBackupLocation || (await readDir(localDataLocation)).length !== 0
-				}
-			} else {
-				for (const e of WARN_GENERIC_DATA_PATHS) {
-					if (renpySaveDataLocation.endsWith(e)) {
-						await sendAlertAsync("This mod uses a generic save folder name '" + e + "'. Mod data will be shared across mods with the same generic config folder. Consider making a profile with that name and loading it every time you play.")
-					}
-				}
-			}
-
-			Logger.log(renpySaveDataLocation, canUseBackupLocation)
-
-			if (!STRINGS.isBlank(renpySaveDataLocation) || canUseBackupLocation) {
-				const finalSaveDataLocation = STRINGS.isBlank(renpySaveDataLocation) ? backupDataName : renpySaveDataLocation
-
-				if (!await isExist(finalSaveDataLocation)) {
-					await mkdir(finalSaveDataLocation)
-				}
-
-				Hud.show("profile-blur")
-				await updateProfiles(finalSaveDataLocation)
-			} else {
-				Hud.hide("profile-blur")
-				await sendAlertAsync("Unknown Save Data Location!")
-			}
-
+	    let absoluteLocation = getLauncher(currentEntry).getFunctions().absolute_location;
+	    let scriptsPath = absoluteLocation + pathSeparator + terminatePath("game\\scripts.rpa");
+	    if (!await isExist(scriptsPath)) {
+		scriptsPath = absoluteLocation + pathSeparator + terminatePath("game\\options.rpyc");
+		if (!await isExist(scriptsPath)) {
+		    Logger.warn("No save found!")
+		    await sendAlertAsync("No save found!")
+		    return;
 		}
-	})
+	    }
+
+	    /**
+	     * @type {string}
+	     */
+	    const renpySaveDataLocation = await invoke("rpa_data", {
+		path: scriptsPath,
+		out: absoluteLocation,
+		option: "save_directory"
+	    })
+
+	    const modName = await invoke("rpa_data", {
+		path: scriptsPath,
+		out: absoluteLocation,
+		option: "config.name"
+	    })
+
+	    const localDataLocation = absoluteLocation + pathSeparator + "game" + pathSeparator + "saves"
+	    const backupDataLocation = localPath + pathSeparator + terminatePath("store\\save_data_secondary")
+	    let backupDataName = STRINGS.isBlank(modName) ? backupDataLocation + pathSeparator + currentEntry : modName + "_DDMM_data"
+	    let canUseBackupLocation = false
+
+	    Logger.log(localDataLocation, backupDataLocation, renpySaveDataLocation, modName)
+
+	    if (STRINGS.isBlank(renpySaveDataLocation)) {
+		let secondary_name = backupDataName.split(pathSeparator).pop()
+		if (secondary_name.match(/[<>:"/\\|?*\u0000-\u001F]|[. ]$/g) || secondary_name.match(/^(con|prn|aux|nul|com\d|lpt\d)$/i)) {
+		    secondary_name = secondary_name.replace(/[<>:"/\\|?*\u0000-\u001F]|[. ]$/gi, STRINGS.EMPTY)
+		    secondary_name = secondary_name.replace(/^(con|prn|aux|nul|com\d|lpt\d)$/gi, STRINGS.EMPTY)
+		    let comps = backupDataName.split(pathSeparator)
+		    comps.pop()
+		    backupDataName = comps.join(pathSeparator) + pathSeparator + secondary_name
+		}
+
+		Logger.warn(backupDataName)
+		canUseBackupLocation = await isExist(backupDataName)
+
+		if (!await isExist(backupDataLocation)) {
+		    await mkdir(backupDataLocation)
+		}
+
+		if (await isExist(localDataLocation)) {
+		    canUseBackupLocation = canUseBackupLocation || (await readDir(localDataLocation)).length !== 0
+		}
+	    } else {
+		for (const e of WARN_GENERIC_DATA_PATHS) {
+		    if (renpySaveDataLocation.endsWith(e)) {
+			await sendAlertAsync("This mod uses a generic save folder name '" + e + "'. Mod data will be shared across mods with the same generic config folder. Consider making a profile with that name and loading it every time you play.")
+		    }
+		}
+	    }
+
+	    Logger.log(renpySaveDataLocation, canUseBackupLocation)
+
+	    if (!STRINGS.isBlank(renpySaveDataLocation) || canUseBackupLocation) {
+		const finalSaveDataLocation = STRINGS.isBlank(renpySaveDataLocation) ? backupDataName : renpySaveDataLocation
+
+		if (!await isExist(finalSaveDataLocation)) {
+		    await mkdir(finalSaveDataLocation)
+		}
+
+		Hud.show("profile-blur")
+		await updateProfiles(finalSaveDataLocation)
+	    } else {
+		Hud.hide("profile-blur")
+		await sendAlertAsync("Unknown Save Data Location!")
+	    }
+
+	}
+    })
 
     Hud.ofId("modlist").addEventListener("click", async (e) => {
 	let target = e.target;
@@ -3672,7 +3655,7 @@ async function setupHTMListeners(onLoadStartTime) {
     })
 
     Hud.ofId("themeselect").addEventListener("mouseup", async (e) => {
-	let next = CLIENT_THEME_ENUM.indexOf(programData.get("theme")) + (e.button === 0 ? 1 : -1);
+	let next = CLIENT_THEME_ENUM.indexOf(ProgramDataUtil.get("theme")) + (e.button === 0 ? 1 : -1);
 	if (next > CLIENT_THEME_ENUM.length - 1) {
 	    next = 0;
 	}
@@ -3847,7 +3830,7 @@ async function onLoad() {
 
     PreventDefaults.init()
     OSUtil.init()
-    programData.init()
+    ProgramDataUtil.init()
     await TestSuite.runUponInit()
 
     Logger.log("Initializing Listeners. (" + (Date.now() - onLoadStartTime) + "ms).");

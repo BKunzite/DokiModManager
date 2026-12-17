@@ -5,6 +5,7 @@ import {writeTextFile} from "@tauri-apps/plugin-fs";
 class ProgramData {
     #unmappedData = {};
     #path = "";
+    extendedFolderCache = new Set()
 
     init() {
         this.#unmappedData = {
@@ -54,7 +55,7 @@ class ProgramData {
     }
 
     /**
-     * @param {{coverId: number, totalTime: number, version: string, tutorial: boolean, language: string, bg_offset: number, user_name: string}} map
+     * @param {{coverId: number, totalTime: number, version: string, tutorial: boolean, language: string, bg_offset: number, user_name: string, extendedFolderCache: []}} map
      * @returns {ProgramData}
      */
     map(map) {
