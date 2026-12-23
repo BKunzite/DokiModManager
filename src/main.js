@@ -98,6 +98,7 @@ import TestSuite from "./core/manager/TestSuite";
 import SORT_TYPE from "./core/enum/SORT_TYPE";
 import {UpdateAlert} from "./core/interface/uikit/UpdateAlert";
 import {UpdateInfo} from "./core/interface/uikit/UpdateInfo";
+import {Customize, CustomizeListener} from "./core/interface/uikit/Customize";
 
 //// Profile Data
 
@@ -142,6 +143,8 @@ let activeSortingMethod = SORT_TYPE.Alphabetical
 let selectedPath;
 let localPath;
 let observer;
+let coverModifiesBackground = false
+let currentBackgroundId = -1;
 
 function resetModOrder() {
     for (const index in getLaunchers()) {
@@ -423,8 +426,10 @@ async function updateCoverImages(isLoading = false) {
 		    await getLauncher(currentEntry).getFunctions().setCover(covers.indexOf(cover));
 		} else if (e.button === 0) {
 		    currentBackgroundCover = preloadCovers.convertToShort(cover);
-		    await setCover(currentBackgroundCover)
+		    await setBackgroundCoverCombo(currentBackgroundCover)
+			await saveConfig()
 		}
+			coverModifiesBackground = false
 		AssetsManager.Sound.play(AssetsManager.Sound.BEEP_SOUND)
 		Hud.hide("profile-blur")
 		Hud.ofId("image-picker-bg").classList.remove("image-picker-visible");
@@ -451,9 +456,10 @@ async function updateCoverImages(isLoading = false) {
 
 	    coverBackground.classList.add("covers-cover");
 
-	    coverImage.addEventListener("mouseup", () => {
+	    coverImage.addEventListener("mouseup", async () => {
 		currentBackgroundCover = coverIdToShortMap.get(i);
-		setCover(currentBackgroundCover)
+			await setBackgroundCoverCombo(currentBackgroundCover)
+			await saveConfig()
 	    })
 
 	    if (i > 5) {
@@ -461,16 +467,19 @@ async function updateCoverImages(isLoading = false) {
 		coverText.classList.add("covers-text");
 		coverText.innerHTML = "&#60450;"
 
-		coverText.addEventListener("mouseup", () => {
-		    remove(covers.get(i));
+		coverText.addEventListener("mouseup", async() => {
+		    await remove(covers.get(i));
 		    covers.splice(i, 1);
 		    setTimeout(async () => {
 			let scroll = images.scrollLeft;
 			await updateCoverImages()
-			await setCover(currentBackgroundCover);
-			images.scrollTo({
-			    left: scroll
-			})
+			await setBackgroundCoverCombo(currentBackgroundCover);
+				await saveConfig()
+				images.scrollTo({
+					left: scroll,
+					top: 0,
+					behavior: "instant"
+				})
 		    }, 100)
 		})
 		coverBackground.appendChild(coverText);
@@ -562,39 +571,109 @@ async function importMod(path) {
 
 /**
  * Sets The Current Cover/Background
+ * @param {number | string} id Force background change
+ * @returns {Promise<void>}
+ */
+
+async function setBackgroundCoverCombo(id) {
+	if (!isNaN(id)) {
+		if (id > covers.length() - 1) {
+			id = 0;
+		} else if (id < 0) {
+			id = 0;
+		}
+	}
+
+	let image = isNaN(id) ? preloadCovers.getOfShort(id).src : preloadCovers.ofCover(id).src
+	if (image === undefined) {
+		image = await getImage(id)
+	}
+
+	Hud.ofId("cove").style.backgroundImage = 'url("' + image + '")';
+
+	if (id === currentBackgroundId) return
+
+	currentBackgroundId = id
+	const fadeBG = Hud.ofId("bg").cloneNode(false)
+	Hud.ofId("bg").style.backgroundImage = 'url("' + image + '")';
+	const img = new Image();
+	fadeBG.classList.add("smooth-hide")
+	Hud.ofId("bg").appendChild(fadeBG)
+
+	img.src = image;
+
+	img.onload = () => {
+		setTimeout(() => {
+			fadeBG.classList.add("hide")
+			setTimeout(() => {
+				fadeBG.remove()
+			}, 500)
+		}, 50)
+		currentBackgroundMaxOffset = img.naturalHeight * (1200 / img.naturalWidth);
+		Hud.ofId("bg").style.height = (currentBackgroundMaxOffset) + "px";
+		Hud.ofId("bg").style.backgroundPositionY = ((600 - currentBackgroundMaxOffset) * (currentBackgroundOffset / 100)) + "px";
+		img.remove()
+	};
+}
+
+/**
+ * Sets The Current Cover/Background
+ * @param {number | string} backgroundId Force background change
+ * @returns {Promise<void>}
+ */
+
+async function setBackground(backgroundId) {
+	if (backgroundId === currentBackgroundId) return
+	if (STRINGS.isEmpty(currentEntry) || !Hud.isVoid(backgroundId)) {
+		const fadeBG = Hud.ofId("bg").cloneNode(false)
+		backgroundId = Hud.isVoid(backgroundId) ? currentBackgroundCover : backgroundId
+		currentBackgroundId = backgroundId
+		let bgImage = isNaN(backgroundId) ? preloadCovers.getOfShort(backgroundId).src : preloadCovers.ofCover(backgroundId).src
+		if (bgImage === undefined) {
+			bgImage = await getImage(backgroundId)
+		}
+		Hud.ofId("bg").style.backgroundImage = 'url("' + bgImage + '")';
+		const img = new Image();
+		fadeBG.classList.add("smooth-hide")
+		Hud.ofId("bg").appendChild(fadeBG)
+		img.src = bgImage;
+
+		img.onload = () => {
+			setTimeout(() => {
+				fadeBG.classList.add("hide")
+				setTimeout(() => {
+					fadeBG.remove()
+				}, 500)
+			}, 50)
+			currentBackgroundMaxOffset = img.naturalHeight * (1200 / img.naturalWidth);
+			Hud.ofId("bg").style.height = (currentBackgroundMaxOffset) + "px";
+			Hud.ofId("bg").style.backgroundPositionY = ((600 - currentBackgroundMaxOffset) * (currentBackgroundOffset / 100)) + "px";
+			img.remove()
+		};
+	}
+}
+
+/**
+ * Sets The Current Cover/Background
  * @param {number | string} id Integer - Index of the cover
  * @returns {Promise<void>}
  */
 
 async function setCover(id) {
-    if (!isNaN(id)) {
-	if (id > covers.length() - 1) {
-	    id = 0;
-	} else if (id < 0) {
-	    id = 0;
+	if (!isNaN(id)) {
+		if (id > covers.length() - 1) {
+			id = 0;
+		} else if (id < 0) {
+			id = 0;
+		}
 	}
-    }
 
-    let image = isNaN(id) ? preloadCovers.getOfShort(id).src : preloadCovers.ofCover(id).src
-    if (image === undefined) {
-	image = await getImage(id)
-    }
+	let image = isNaN(id) ? preloadCovers.getOfShort(id).src : preloadCovers.ofCover(id).src
+	if (image === undefined) {
+		image = await getImage(id)
+	}
 
-    Hud.ofId("cove").style.backgroundImage = 'url("' + image + '")';
-
-    if (STRINGS.isEmpty(currentEntry)) {
-	Hud.ofId("bg").style.backgroundImage = 'url("' + image + '")';
-	const img = new Image();
-	img.src = image;
-
-	img.onload = () => {
-	    currentBackgroundMaxOffset = img.naturalHeight * (1200 / img.naturalWidth);
-	    Hud.ofId("bg").style.height = (currentBackgroundMaxOffset) + "px";
-	    Hud.ofId("bg").style.backgroundPositionY = ((600 - currentBackgroundMaxOffset) * (currentBackgroundOffset / 100)) + "px";
-	    img.remove()
-	};
-	await saveConfig()
-    }
+	Hud.ofId("cove").style.backgroundImage = 'url("' + image + '")';
 }
 
 /**
@@ -922,6 +1001,7 @@ async function addMod(extendedCached, name, getCreationDates = undefined, instal
 	size: 0,
 	favorite: false,
 	coverId: 0,
+		backgroundId: -1,
 	renpy: undefined,
 	executable: undefined,
 	credits: undefined,
@@ -1242,9 +1322,14 @@ async function addMod(extendedCached, name, getCreationDates = undefined, instal
 	    })
 	},
 	setCover: async (coverId) => {
-	    configData.coverId = coverId;
-	    await saveModData();
-	    await setCover(configData.coverId);
+	    if (coverModifiesBackground) {
+			configData.backgroundId = coverId;
+			await setBackground(configData.backgroundId);
+		} else {
+			configData.coverId = coverId;
+			await setCover(configData.coverId);
+		}
+		await saveModData();
 	},
 	onFavorite: async () => {
 	    configData.favorite = !configData.favorite;
@@ -1301,7 +1386,13 @@ async function addMod(extendedCached, name, getCreationDates = undefined, instal
 	    })
 
 	    currentEntry = name;
-	    await setCover(configData.coverId)
+
+		if (configData.backgroundId === -1) {
+			await setBackground(currentBackgroundCover)
+		} else {
+			await setBackground(configData.backgroundId)
+		}
+		await setCover(configData.coverId)
 	    Hud.setPinned(configData.pinned);
 
 	    if (Hud.isVoid(gameExePath) || (getOSType() === OS.TYPE.LINUX && !gameExePath.endsWith(".sh")) || (getOSType() === OS.TYPE.WINDOWS && !gameExePath.endsWith(".exe"))) {
@@ -1625,8 +1716,7 @@ function updateDisplayInfo(mod, author, space, time, renpy, lastTime) {
 	}
     } else {
 	currentEntry = STRINGS.EMPTY
-	setCover(currentBackgroundCover).then(() => {
-	})
+		setBackgroundCoverCombo(currentBackgroundCover).then(() => {})
 	let min = Math.floor(totalPlayTime / 60000);
 	Hud.hide("screenshots-header");
 	Hud.hide("screenshots-parent");
@@ -1694,6 +1784,7 @@ async function syncTestSuite() {
     if (TestSuite.isActive()) {
 	TestSuite.setActive(false)
 	setTimeout(async () => {
+		await sendAlertAsync("Test Suite Requires You To Manually Grab The Download Links Of Mods And Put Them Into ./assets/TestSuite/ModDownloadList.json! The Current Links There Are Broken!", "Wait!")
 	    let startTime = Date.now()
 	    let downloads = TestSuite.getModDownloadList()
 	    let folder = localPath + pathSeparator + "store" + pathSeparator + "testSuite"
@@ -2444,6 +2535,14 @@ async function resetModData(renpySaveDataLocation) {
     }
 }
 
+function showCoversScreen(modifyBackground) {
+	coverModifiesBackground = modifyBackground
+	AssetsManager.Sound.play(AssetsManager.Sound.BEEP_SOUND)
+	Hud.ofId("image-picker-cancel").textContent = TranslationUtil.of("cancel");
+	Hud.show("profile-blur")
+	Hud.ofId("image-picker-bg").classList.add("image-picker-visible")
+}
+
 /**
  * Called During Loading Stage;
  * Loads all connections between front-end and rust
@@ -3163,6 +3262,7 @@ async function setupHTMListeners(onLoadStartTime) {
 
     Hud.ofId("image-picker-cancel").addEventListener("mouseup", async () => {
 	AssetsManager.Sound.play(AssetsManager.Sound.BOOP_SOUND)
+		coverModifiesBackground = false
 	Hud.hide("profile-blur")
 	Hud.ofId("image-picker-bg").classList.remove("image-picker-visible");
     })
@@ -3414,10 +3514,21 @@ async function setupHTMListeners(onLoadStartTime) {
     })
 
     Hud.ofId("cover-last").addEventListener("mouseup", async () => {
-	AssetsManager.Sound.play(AssetsManager.Sound.BEEP_SOUND)
-	Hud.ofId("image-picker-cancel").textContent = TranslationUtil.of("cancel");
-	Hud.show("profile-blur")
-	Hud.ofId("image-picker-bg").classList.add("image-picker-visible")
+		if (Hud.isVoid(currentEntry)) {
+			showCoversScreen(true)
+		} else {
+			const listener = new CustomizeListener()
+			let customize;
+			listener.onCover = () => showCoversScreen(false)
+			listener.onBackground = () => showCoversScreen(true)
+			listener.onResetBackground = () => {
+				coverModifiesBackground = true
+				getLauncher(currentEntry).getFunctions().setCover(-1)
+				coverModifiesBackground = false
+				customize.close()
+			}
+			customize = new Customize(getLauncher(currentEntry).getFunctions().getName(), listener)
+		}
     })
 
     Hud.ofId("discord-show").addEventListener("mouseup", async () => {

@@ -7,6 +7,9 @@ Changes
     with a lot of mods, but boot times
     have shrunk dramatically
 
+- Customization Per Mod!
+    - Allows custom background for each mod
+
 Bug Fixes
 
 
@@ -16,3 +19,5 @@ macOS Changes
 Routine Linux Patches
 - Fixed issue with launching
     - Webkit blocks sound by default, causing it to fail to boot
+
+ToDo: Add Per Mod Music

@@ -5,7 +5,7 @@
   "identifier": "com.dokimodmanager.app",
   "build": {
     "beforeDevCommand": "deno run dev",
-         "devUrl": "http://localhost:1420",
+    "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "deno run build",
     "frontendDist": "../dist",
     "removeUnusedCommands": true
@@ -27,7 +27,9 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob: ipc://localhost; connect-src 'self' http://ipc.localhost https://raw.githubusercontent.com;",
       "assetProtocol": {
         "enable": true,
-        "scope": ["**"]
+        "scope": [
+          "**"
+        ]
       }
     },
     "withGlobalTauri": true
@@ -59,6 +61,11 @@
           "/usr/share/README.md": "../README.md"
         },
         "bundleMediaFramework": true
+      }
+    },
+    "macOS": {
+      "files": {
+        "Resources/Assets.car": "icons/Assets.car"
       }
     }
   },

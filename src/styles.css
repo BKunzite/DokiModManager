@@ -385,6 +385,83 @@
     z-index: 1;
 }
 
+.uikit-flex {
+    width: 36rem;
+    height: 12rem;
+    color: white;
+    line-height: 1.5rem;
+    text-wrap: pretty;
+    resize: none;
+    scrollbar-width: none;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+    flex-direction: row;
+    justify-content: center;
+    overflow: visible;
+}
+
+.uikit-flex-pictorial-bg {
+    width: 9rem;
+    height: 10rem;
+    border-radius: 12px;
+    filter: saturate(10%);
+    transition: filter 0.1s ease-in 0s, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    background-size: cover;
+    background-position: center;
+    background-color: rgb(200, 200, 200);
+    font-family: Aller, sans-serif;
+    text-align: center;
+    line-height: 5rem;
+    text-shadow: black 0 0 5px;
+    cursor: pointer;
+}
+
+.uikit-flex-pictorial-reset {
+    width: 2.5rem;
+    height: 1.25rem;
+    left: 50%;
+    top: 75%;
+    transform: translate(-50%, -50%);
+    background-color: rgba(var(--primary-color-saturated),0.25);
+    border: none;
+    backdrop-filter: blur(5px);
+    position: absolute;
+    font-family: Aller, sans-serif;
+    line-height: 0.9rem;
+    color: white;
+    border-radius: 5px;
+    transition: background-color 0.1s ease-in 0s, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), scale 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 2;
+
+}
+
+.uikit-flex-pictorial-reset:hover {
+    scale: 1.2;
+    transform: translate(-40%, -40%);
+    background-color: rgba(var(--primary-color-saturated),0.5);
+    cursor: pointer;
+}
+
+.background-music {
+    background-image: url("assets/icon.png");
+}
+
+.background-cover {
+    background-image: url("assets/DefaultCovers/wallpapers.png");
+}
+
+.background-house {
+    background-image: url("assets/DefaultCovers/house.webp");
+}
+
+.uikit-flex-pictorial-bg:hover {
+    transform: scale(1.1) translateY(-2.5%);
+    filter: saturate(100%);
+}
+
 .uikit-toggle-bg {
     width: 36rem;
     height: 1.5rem;
@@ -447,6 +524,30 @@
     transition: background-color 0.1s ease-in 0s;
     cursor: pointer;
 }
+
+.uikit-ui-button {
+    position: relative;
+    background: rgb(var(--primary-color-saturated));
+    width: 40px;
+    height: 20px;
+    -webkit-appearance: initial;
+    border-radius: 8px;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    outline: none;
+    font-size: 10px;
+    font-family: Aller, sans-serif;
+    font-weight: bold;
+    transition: background-color 0.1s ease-in 0s, scale 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    text-align: center;
+    vertical-align: center;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+.uikit-ui-button:hover {
+    scale: 1.1;
+}
+
 
 .uikit-toggle:after {
     position: absolute;
@@ -2683,6 +2784,7 @@ body {
     pointer-events: none;
     corner-shape: squircle;
     contain: content;
+    will-change: transform;
 }
 
 [os-type="linux"] .image-picker {
@@ -2741,6 +2843,7 @@ body {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
+    will-change: transform;
 }
 
 .loading-bar {

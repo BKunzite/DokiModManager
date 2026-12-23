@@ -23,6 +23,7 @@ export class UIKitInterface {
     #closeListeners = []
     #toggleList = {}
     #toggleListeners = {}
+    #pictorials = []
 
     get pendingForRemoval() {
         return this.#pendingForRemoval;
@@ -119,6 +120,53 @@ export class UIKitInterface {
         return this;
     }
 
+
+    /**
+     * @param {string} description
+     * @param {string} text
+     * @param {(value: Event) => void | Promise<Event>} funct
+     * @return {UIKitInterface}
+     */
+
+    addButton(description, text, funct) {
+        DOMBatch.batchRender(this.#scrollArea, (frag) => {
+            let bg = document.createElement("div")
+            let toggle = document.createElement("div")
+
+            toggle.classList.add("uikit-ui-button")
+            toggle.textContent = text
+            toggle.addEventListener("mousedown", funct)
+
+            this.#toggleList[text.toLowerCase()] = toggle
+            this.#toggleListeners[text.toLowerCase()] = funct
+
+            bg.classList.add("uikit-toggle-bg")
+
+            let label = document.createElement("label")
+            label.classList.add("uikit-toggle-label")
+            label.textContent = description
+
+            bg.appendChild(label)
+            bg.appendChild(toggle)
+            frag.appendChild(bg)
+        })
+        return this;
+    }
+
+    /**
+     * @param {(value: UIKitFlex) => void | Promise<UIKitFlex>} func
+     * @return {UIKitInterface}
+     */
+
+    addFlexBox(func) {
+        DOMBatch.batchRender(this.#scrollArea, (frag) => {
+            let uiKitFlex = new UIKitFlex(this.#scrollArea)
+            this.#pictorials.push(uiKitFlex)
+            func.call(self, uiKitFlex)
+        })
+        return this;
+    }
+
     /**
      * Add Listener to Close Event
      * @param {() => {}} listener
@@ -201,5 +249,42 @@ export class UIKitInterface {
 
     get id() {
         return this.#id;
+    }
+}
+
+class UIKitFlex {
+    /**
+     * @type {HTMLDivElement}
+     */
+    #flexBox = null
+    #imageListener = {}
+    constructor(frag) {
+        this.#flexBox = document.createElement("div")
+        this.#flexBox.classList.add("uikit-flex")
+
+        frag.appendChild(this.#flexBox)
+    }
+
+    addPictorialButton(name, bg, onclick, onreset) {
+        const image = document.createElement("div")
+        const resetButton = document.createElement("button")
+
+        resetButton.classList.add("uikit-flex-pictorial-reset")
+        resetButton.textContent = "Reset"
+
+        image.classList.add("uikit-flex-pictorial-bg")
+        image.classList.add(bg)
+        image.textContent = name
+
+        image.appendChild(resetButton)
+
+        this.#imageListener[image] = onclick
+        image.addEventListener("click", onclick)
+
+        this.#imageListener[resetButton] = onreset
+        resetButton.addEventListener("click", onreset)
+
+        this.#flexBox.appendChild(image)
+        return this
     }
 }
